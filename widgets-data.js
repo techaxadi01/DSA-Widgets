@@ -1,8 +1,75 @@
 // DSA Interactive Hub - Widgets Data Manifest
-// Generated on: 2026-11-25 23:26:19
+// Generated on: 2026-12-03 22:49:11
 // DO NOT EDIT DIRECTLY: Run 'update_widgets.py' or 'update-widgets.bat' to re-index!
 
 const DSA_WIDGETS = [
+  {
+    "id": "0__me_DSA_Lab_5_and_Lab_6_Walkthrough",
+    "filename": "widgets/0. Me/DSA Lab 5 and Lab 6 Walkthrough.html",
+    "title": "DSA Labs 5 and 6 Walkthrough",
+    "subtitle": "DSA Lab 5 and Lab 6 · line-by-line code walkthrough",
+    "stamp": "GENERAL DSA",
+    "category": "General DSA",
+    "categoryIcon": "📚",
+    "categoryColor": "#c89b3c",
+    "description": "Click any code line to read what it does. Press Next ▶ (or the arrow keys) to run the program one step at a time and watch the variables change. Yellow = line being executed.",
+    "tags": [
+      "General DSA",
+      "Pointers",
+      "Sorting",
+      "Two Pointers"
+    ],
+    "sizeKb": 34.6,
+    "linesCount": 354,
+    "estimatedMinutes": 10,
+    "lastModified": "Dec 1, 2026",
+    "timestamp": 1796095022,
+    "subfolder": "0. Me"
+  },
+  {
+    "id": "0__me_DSA_CIA-3_Code_Walkthrough__1_",
+    "filename": "widgets/0. Me/DSA CIA-3 Code Walkthrough (1).html",
+    "title": "DSA CIA-3 Code Walkthrough",
+    "subtitle": "DSA CIA-3 · line-by-line code walkthrough",
+    "stamp": "GENERAL DSA",
+    "category": "General DSA",
+    "categoryIcon": "📚",
+    "categoryColor": "#c89b3c",
+    "description": "Click any code line to read what it does. Press Next ▶ (or the arrow keys) to run the program one step at a time and watch the variables change. Yellow = line being executed.",
+    "tags": [
+      "General DSA",
+      "Pointers",
+      "Two Pointers"
+    ],
+    "sizeKb": 37.6,
+    "linesCount": 396,
+    "estimatedMinutes": 10,
+    "lastModified": "Dec 1, 2026",
+    "timestamp": 1796094530,
+    "subfolder": "0. Me"
+  },
+  {
+    "id": "0__me_DSA_CIA-3_Code_Walkthrough",
+    "filename": "widgets/0. Me/DSA CIA-3 Code Walkthrough.html",
+    "title": "DSA CIA-3 Code Walkthrough",
+    "subtitle": "DSA CIA-3 · line-by-line code walkthrough",
+    "stamp": "GENERAL DSA",
+    "category": "General DSA",
+    "categoryIcon": "📚",
+    "categoryColor": "#c89b3c",
+    "description": "Click any code line to read what it does. Press Next ▶ (or the arrow keys) to run the program one step at a time and watch the variables change. Yellow = line being executed.",
+    "tags": [
+      "General DSA",
+      "Pointers",
+      "Two Pointers"
+    ],
+    "sizeKb": 36.4,
+    "linesCount": 395,
+    "estimatedMinutes": 10,
+    "lastModified": "Dec 1, 2026",
+    "timestamp": 1796090546,
+    "subfolder": "0. Me"
+  },
   {
     "id": "0__me_dsa_visualizer",
     "filename": "widgets/0. Me/dsa_visualizer.html",
@@ -431,8 +498,8 @@ const DSA_WIDGETS = [
     "subfolder": "AIML"
   },
   {
-    "id": "mca_b_sort-visualizer",
-    "filename": "widgets/MCA B/sort-visualizer.html",
+    "id": "0__me_sort-visualizer",
+    "filename": "widgets/0. Me/sort-visualizer.html",
     "title": "Sorting Algorithm Visualizer",
     "subtitle": "Sorting algorithms, step by step",
     "stamp": "SEARCHING & SORTING",
@@ -451,11 +518,11 @@ const DSA_WIDGETS = [
     "estimatedMinutes": 10,
     "lastModified": "Oct 11, 2026",
     "timestamp": 1791739246,
-    "subfolder": "MCA B"
+    "subfolder": "0. Me"
   },
   {
-    "id": "mca_b_queue_from_two_stacks",
-    "filename": "widgets/MCA B/queue_from_two_stacks.html",
+    "id": "0__me_queue_from_two_stacks",
+    "filename": "widgets/0. Me/queue_from_two_stacks.html",
     "title": "Queue built from two stacks",
     "subtitle": "Build a queue from two stacks",
     "stamp": "STACKS & QUEUES",
@@ -472,11 +539,11 @@ const DSA_WIDGETS = [
     "estimatedMinutes": 5,
     "lastModified": "Oct 11, 2026",
     "timestamp": 1791737682,
-    "subfolder": "MCA B"
+    "subfolder": "0. Me"
   },
   {
-    "id": "mca_b_stack_from_queue",
-    "filename": "widgets/MCA B/stack_from_queue.html",
+    "id": "0__me_stack_from_queue",
+    "filename": "widgets/0. Me/stack_from_queue.html",
     "title": "Stack built from a queue",
     "subtitle": "Build a stack from one queue",
     "stamp": "STACKS & QUEUES",
@@ -493,7 +560,7 @@ const DSA_WIDGETS = [
     "estimatedMinutes": 5,
     "lastModified": "Oct 11, 2026",
     "timestamp": 1791737681,
-    "subfolder": "MCA B"
+    "subfolder": "0. Me"
   },
   {
     "id": "time-complexity-widget_1",

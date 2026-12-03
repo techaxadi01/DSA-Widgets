@@ -1,0 +1,395 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>DSA CIA-3 Code Walkthrough</title>
+<style>
+:root{--bg:#f7f7f5;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--bd:#dcdcd6;--ac:#2f6fed;--hl:#fff1b8;--sel:#dbe8ff;--ok:#1a8f4c;--wn:#d9730d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#ececea;--mut:#9a9a94;--card:#222226;--bd:#3a3a40;--ac:#6ea0ff;--hl:#4a3f12;--sel:#1f3358;--ok:#4cc582;--wn:#f0993f}}
+:root[data-theme="dark"]{--bg:#17171a;--fg:#ececea;--mut:#9a9a94;--card:#222226;--bd:#3a3a40;--ac:#6ea0ff;--hl:#4a3f12;--sel:#1f3358;--ok:#4cc582;--wn:#f0993f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.w{max-width:1200px;margin:0 auto;padding:14px}h1{font-size:20px;margin:0 0 4px}h4{margin:12px 0 4px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.mut{color:var(--mut);margin:0 0 10px;font-size:13px}
+button,input,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:5px 10px}
+button{cursor:pointer}button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs,.bar,.in{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.in input{width:90px}textarea{width:200px;height:110px;font-family:ui-monospace,monospace}
+#sl{flex:1;min-width:120px;padding:0}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}@media(max-width:820px){.main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin-bottom:12px;overflow-x:auto}
+.code{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:8px;max-height:78vh;overflow:auto;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.ln{display:flex;cursor:pointer;white-space:pre;padding-right:10px;width:max-content;min-width:100%;box-sizing:border-box}.ln b{flex:none;width:36px;text-align:right;padding-right:10px;color:var(--mut);font-weight:400;user-select:none}
+.ln:hover{background:var(--bd)}.ln.cur{background:var(--hl)}.ln.sel{background:var(--sel)}
+.lbl{font-size:12px;color:var(--mut)}code{font-family:ui-monospace,monospace;background:var(--bg);padding:1px 5px;border-radius:4px}
+.note{margin-top:6px;padding:6px 8px;border-left:3px solid var(--wn);background:var(--bg)}
+.arr{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;font-size:11px;text-align:center}.arr div{border:1px solid var(--bd);border-radius:4px;padding:1px 0}.arr i{display:block;font-style:normal;color:var(--mut);font-size:9px}.arr .e{color:var(--mut)}.arr .h{background:var(--hl);border-color:var(--wn)}
+.tv,.gv{width:100%;max-height:230px}.tv line{stroke:var(--mut)}.tv circle,.gv circle{fill:var(--card);stroke:var(--fg)}.tv text,.gv text{fill:var(--fg);font-size:10px;text-anchor:middle}.tv g.h circle{fill:var(--hl);stroke:var(--wn);stroke-width:2}
+.gv line{stroke:var(--bd);stroke-width:2}.gv line.m{stroke:var(--ok);stroke-width:4}.gv line.t{stroke:var(--wn);stroke-width:3;stroke-dasharray:4}.gv .g circle{fill:var(--ok)}.gv .o circle{fill:var(--wn)}.gv .c circle{stroke:var(--ac);stroke-width:3}.gv .g text,.gv .o text{fill:#fff}
+.v div{font:12.5px ui-monospace,monospace;word-break:break-all}.k{color:var(--ac)}pre{margin:0;font:12px ui-monospace,monospace;white-space:pre-wrap;max-height:110px;overflow:auto}
+</style></head><body><div class="w">
+<h1>DSA CIA-3 · line-by-line code walkthrough</h1>
+<p class="mut">Click any code line to read what it does. Press Next ▶ (or the arrow keys) to run the program one step at a time and watch the variables change. Yellow = line being executed.</p>
+<div class="tabs"><button id="t1" class="on">Q1 · BST stored in an array</button><button id="t2">Q2 · Prim MST + switch-on order</button></div>
+<div class="in" id="inp"></div>
+<div class="bar"><button id="b0">⏮</button><button id="bp">◀ Prev</button><button id="bn">Next ▶</button><button id="pl">▶ Play</button><input type="range" id="sl" min="0" max="0" value="0"><span id="ct" class="mut"></span></div>
+<div class="main"><div class="code" id="code"></div><div><div class="card" id="exp"></div><div class="card v" id="st"></div></div></div>
+<div class="card" id="notes"></div>
+</div>
+<script>
+const C1=String.raw`SIZE = 31  ##sz|Number of slots in the array that stores the tree. Root is at index 0; children of index i are at 2i+1 (left) and 2i+2 (right). 31 slots = 5 full levels.
+class Stack:  ##stk|Home-made stack (recursion is banned). __init__ makes an empty list; push appends to the end (the top); pop removes and returns the last item (None if empty); is_empty is True when the list has length 0.
+    def __init__(self):
+        self.items = []
+    def push(self, item):
+        self.items.append(item)
+    def pop(self):
+        if not self.items:
+            return None
+        return self.items.pop()
+    def is_empty(self):
+        return len(self.items) == 0
+def insert_bst(T, key):  ##ins|Insert key into the array-BST. Returns the text INSERTED, DUPLICATE or OVERFLOW. T is the array.
+    idx = 0  ##i0|idx = the slot we are looking at. Start at the root (0).
+    while idx < SIZE:  ##iw|Keep walking down while idx is inside the array. Once idx reaches 31 or more we have fallen off the bottom.
+        if T[idx] == -1:  ##ie|-1 means the slot is empty, so the key belongs here.
+            T[idx] = key  ##ip|Store the key in that slot.
+            return "INSERTED"  ##ir|Stop and report success.
+        if key == T[idx]:  ##id|The same value is already here. A BST keeps no duplicates.
+            return "DUPLICATE"  ##idr|Stop; the caller prints Skipped duplicate.
+        elif key < T[idx]:  ##il|Smaller than this node, so go to the LEFT child.
+            idx = 2 * idx + 1  ##ilv|Left child index = 2i+1.
+        else:  ##ig|Bigger than this node, so go to the RIGHT child.
+            idx = 2 * idx + 2  ##igv|Right child index = 2i+2.
+    return "OVERFLOW"  ##iov|Reached only when the while loop ended (idx ≥ 31): the key needs a slot outside the array, so it is NOT stored.
+def iterative_inorder(T):  ##io|Inorder = Left, Root, Right, without recursion. The stack remembers ancestors whose right side is still to be visited.
+    stack = Stack()  ##ios|Our own empty stack; it will hold array indices.
+    result = []  ##ior0|Keys are appended here in the order they are visited.
+    curr = 0  ##ioc|curr = index we are at. Start at the root.
+    while (curr < SIZE and T[curr] != -1) or not stack.is_empty():  ##iow|Continue while there is a real node to go to now, or ancestors waiting on the stack.
+        while curr < SIZE and T[curr] != -1:  ##ioi|Dive as far LEFT as possible while the slot holds a node...
+            stack.push(curr)  ##iopu|...remembering each node on the way (push its index).
+            curr = 2 * curr + 1  ##iol|Move to the left child.
+        curr = stack.pop()  ##iopo|Cannot go further left: pop the most recent node. Its left side is finished, so it is the next smallest key.
+        result.append(T[curr])  ##ioa|Visit it: record its key.
+        curr = 2 * curr + 2  ##ior|Now explore its RIGHT subtree; the loops repeat from there.
+    return result  ##iore|Keys in visiting order (sorted if the tree is a valid BST).
+def is_bst_valid(T):  ##val|A BST is valid if its inorder list is strictly increasing and every stored node was reached.
+    inorder_vals = iterative_inorder(T)  ##vio|Run the traversal above.
+    total_nodes = sum(1 for val in T if val != -1)  ##vcnt|Count the non-empty slots in the array.
+    if len(inorder_vals) != total_nodes:  ##vlen|If the traversal reached fewer nodes than exist, some node is detached from the root: invalid.
+        return inorder_vals, False
+    for i in range(len(inorder_vals) - 1):  ##vl|Compare every neighbouring pair...
+        if inorder_vals[i] >= inorder_vals[i + 1]:  ##vcmp|...a pair that is not strictly increasing breaks the BST rule.
+            return inorder_vals, False
+    return inorder_vals, True  ##vret|All pairs increase: valid.
+def move_subtree(T, src, dst):  ##mv|Shift the whole subtree rooted at index src so that its root sits at index dst, keeping its shape. Used when deleting a node.
+    stack = Stack()  ##|Explicit stack of (old index, new index) pairs.
+    stack.push((src, dst))  ##|Start with the subtree root.
+    moved = []  ##|Collect (new index, value) first; writing at once could overwrite slots not yet read.
+    while not stack.is_empty():  ##|Process until no pairs are left.
+        s, d = stack.pop()  ##|s = old index, d = new index.
+        if s < SIZE and T[s] != -1:  ##|Only real nodes.
+            moved.append((d, T[s]))  ##|Remember: value T[s] goes to slot d.
+            T[s] = -1  ##|Clear the old slot.
+            stack.push((2 * s + 1, 2 * d + 1))  ##|Queue the left child: old position to new position.
+            stack.push((2 * s + 2, 2 * d + 2))  ##|Queue the right child.
+    for d, val in moved:  ##|Now write every value into its new slot.
+        if d < SIZE:  ##|Ignore anything outside the array.
+            T[d] = val
+def delete_bst(T, key):  ##del|Delete key. Returns True if it was found, False otherwise.
+    idx = 0  ##d0|Search from the root.
+    while idx < SIZE and T[idx] != -1:  ##dw|Follow the BST path while slots hold nodes.
+        if key == T[idx]:  ##de|Found: stop searching.
+            break
+        elif key < T[idx]:  ##|Smaller: go left.
+            idx = 2 * idx + 1  ##dgl|Left child.
+        else:  ##|Bigger: go right.
+            idx = 2 * idx + 2  ##dgr|Right child.
+    if idx >= SIZE or T[idx] == -1:  ##dnf|Ran off the array or hit an empty slot: key is absent.
+        return False
+    left = 2 * idx + 1  ##|Index of the left child.
+    right = 2 * idx + 2  ##|Index of the right child.
+    has_left = left < SIZE and T[left] != -1  ##|Does a left child exist?
+    has_right = right < SIZE and T[right] != -1  ##|Does a right child exist?
+    if not has_left and not has_right:  ##dc0|Case 1: leaf.
+        T[idx] = -1  ##dc0a|Just empty the slot.
+    elif has_left and not has_right:  ##dc1|Case 2: only a left child.
+        move_subtree(T, left, idx)  ##dc1a|Pull the whole left subtree up into idx.
+    elif has_right and not has_left:  ##dc2|Case 3: only a right child.
+        move_subtree(T, right, idx)  ##dc2a|Pull the whole right subtree up into idx.
+    else:  ##dc3|Case 4: two children. Replace with the inorder successor (smallest key of the right subtree).
+        succ = right  ##ds0|Start at the right child.
+        while 2 * succ + 1 < SIZE and T[2 * succ + 1] != -1:  ##dsw|Keep going LEFT while a left child exists...
+            succ = 2 * succ + 1  ##dsl|...the leftmost node is the successor.
+        T[idx] = T[succ]  ##dsc|Copy the successor key into the deleted node slot.
+        succ_right = 2 * succ + 2  ##|The successor has no left child; it may have a right one.
+        if succ_right < SIZE and T[succ_right] != -1:  ##dsr|If it has a right subtree...
+            move_subtree(T, succ_right, succ)  ##dsm|...lift that subtree into the successor slot.
+        else:  ##|Otherwise the successor is a leaf.
+            T[succ] = -1  ##dsx|Empty the successor slot (its key now lives higher up).
+    return True  ##dret|Deleted.
+def tree_height(T):  ##th|Height = number of edges on the longest root-to-leaf path (empty tree = -1, single node = 0). Iterative DFS carrying the depth.
+    if T[0] == -1:  ##|Empty tree.
+        return -1
+    stack = Stack()  ##|Stack of (index, depth).
+    stack.push((0, 0))  ##|Root at depth 0.
+    max_depth = 0  ##|Deepest depth seen.
+    while not stack.is_empty():  ##|Until all nodes are processed.
+        idx, depth = stack.pop()  ##thp|Take a node and its depth.
+        if depth > max_depth:  ##|Deeper than anything so far?
+            max_depth = depth  ##thm|Update the record.
+        left = 2 * idx + 1
+        right = 2 * idx + 2
+        if left < SIZE and T[left] != -1:  ##|If a left child exists, push it with depth+1.
+            stack.push((left, depth + 1))
+        if right < SIZE and T[right] != -1:  ##|Same for the right child.
+            stack.push((right, depth + 1))
+    return max_depth  ##thr|Longest depth found.
+def empty_slots_until_last(T):  ##es|Count the -1 slots that sit before the last used index.
+    last_used = -1  ##|-1 = nothing found yet.
+    for i in range(SIZE):  ##|Scan the whole array...
+        if T[i] != -1:  ##|...a non-empty slot...
+            last_used = i  ##esl|...becomes the latest last used index.
+    if last_used == -1:  ##|Empty array: zero.
+        return 0
+    return sum(1 for i in range(last_used + 1) if T[i] == -1)  ##esr|Count -1 values in slots 0..last_used.
+if __name__ == "__main__":  ##mn|The program starts here.
+    R = int(input("Enter R: "))  ##mR|Read R.
+    T = [-1] * SIZE  ##mT|Create the array: 31 slots, all -1 (empty).
+    keys = [(R * (i + 7)) % 89 + 10 for i in range(12)]  ##mk|Generate the 12 keys from the formula (i = 0..11); each lies in 10..98.
+    for key in keys:  ##mf|Insert the keys one by one, in this order.
+        status = insert_bst(T, key)  ##mi|Call insert_bst; status is INSERTED, DUPLICATE or OVERFLOW.
+        if status == "OVERFLOW":  ##mps|Print the right message for the status.
+            print(f"OVERFLOW {key}")  ##mpo|Overflow message; the key was not stored.
+        elif status == "DUPLICATE":  ##|Duplicate case.
+            print(f"Skipped duplicate {key}")  ##mpd|Duplicate message.
+        else:  ##|Normal insertion.
+            print(f"After inserting {key}: {T}")  ##mpr|Print the whole array after the insertion.
+    inorder_vals, valid = is_bst_valid(T)  ##mb|Run the validity check (which runs the inorder traversal).
+    print("Inorder traversal:", inorder_vals)  ##mpi|Print the inorder list.
+    print("BST VALID" if valid else "INVALID")  ##mpv|Print the verdict.
+    del_key = int(input("Enter key to delete: "))  ##mdk|Read the key to delete.
+    print("T before deletion:", T)  ##mdb|Print the array before deleting.
+    deleted = delete_bst(T, del_key)  ##mdd|Delete; deleted is True or False.
+    if not deleted:  ##|If it was not found...
+        print(f"Key {del_key} not found.")
+    print("T after deletion: ", T)  ##mda|Print the array after deleting.
+    h = tree_height(T)  ##mth|Compute the height.
+    empty_count = empty_slots_until_last(T)  ##mes|Count the empty slots up to the last used index.
+    print("Height:", h)
+    print("Empty slots up to last used index:", empty_count)  ##mpe|Print both answers.`;
+const C2=String.raw`class MinHeap:  ##mh|Home-made min-heap (priority queue) kept in a list. Parent of i is (i-1)//2; children are 2i+1 and 2i+2. The smallest item is always heap[0]. Tuples compare by first value, then second.
+    def __init__(self):
+        self.heap = []
+    def is_empty(self):
+        return len(self.heap) == 0
+    def push(self, item):  ##hpush|push: append the item at the end, then _sift_up to restore heap order.
+        self.heap.append(item)
+        self._sift_up(len(self.heap) - 1)
+    def pop(self):  ##hpop|pop: take the smallest (root). Move the LAST item to the root, shrink the list, then _sift_down.
+        if not self.heap:
+            return None
+        top = self.heap[0]
+        last = self.heap.pop()
+        if self.heap:
+            self.heap[0] = last
+            self._sift_down(0)
+        return top
+    def _sift_up(self, idx):  ##hup|Bubble the new item up: while it is smaller than its parent, swap them.
+        while idx > 0:
+            parent = (idx - 1) // 2
+            if self.heap[idx] < self.heap[parent]:
+                self.heap[idx], self.heap[parent] = self.heap[parent], self.heap[idx]
+                idx = parent
+            else:
+                break
+    def _sift_down(self, idx):  ##hdn|Push the root down: find the smallest of idx, left, right; swap with it; repeat until idx itself is smallest.
+        n = len(self.heap)
+        while True:
+            smallest = idx
+            left = 2 * idx + 1
+            right = 2 * idx + 2
+            if left < n and self.heap[left] < self.heap[smallest]:
+                smallest = left
+            if right < n and self.heap[right] < self.heap[smallest]:
+                smallest = right
+            if smallest != idx:
+                self.heap[idx], self.heap[smallest] = self.heap[smallest], self.heap[idx]
+                idx = smallest
+            else:
+                break
+def create_graph(V):  ##cg|Adjacency list: adj[u] is the list of (neighbour, cost) pairs of village u. One empty list per village.
+    return [[] for _ in range(V)]
+def add_edge(adj, u, v, cost):  ##ae|Add an undirected cable between u and v.
+    adj[u].append((v, cost))  ##aeu|u now knows about v.
+    if u != v:  ##|A self-loop must not be stored twice.
+        adj[v].append((u, cost))  ##aev|v now knows about u.
+def prims_mst(V, adj, start=0):  ##pm|Prim: grow the tree from start, always taking the cheapest edge that reaches a new village. The heap holds (cost, village).
+    if V == 0:  ##|Nothing to do for an empty graph.
+        return 0, [], 0
+    inf = float('inf')  ##|Infinity = not reached yet.
+    key = [inf] * V  ##pk|key[v] = cheapest known edge cost connecting v to the tree.
+    parent = [-1] * V  ##pp|parent[v] = tree village that edge came from (-1 = none).
+    in_mst = [False] * V  ##pin|in_mst[v] = village already in the tree?
+    key[start] = 0  ##pks|The start village costs 0.
+    pq = MinHeap()  ##|Priority queue of candidates.
+    pq.push((0, start))  ##ppush0|Seed it with (cost 0, village 0).
+    total_cost = 0  ##|Running total of cable cost.
+    visited_count = 0  ##|How many villages are in the tree.
+    while not pq.is_empty():  ##pw|Repeat while there are candidates.
+        cost, u = pq.pop()  ##ppop|Take the cheapest candidate edge (cost, u).
+        if in_mst[u]:  ##pskip|u was already added by a cheaper edge: this is a stale entry.
+            continue  ##|Skip it (lazy deletion).
+        in_mst[u] = True  ##pmark|Add u to the tree.
+        total_cost += cost  ##ptot|Add the cable cost used to reach u.
+        visited_count += 1  ##pvc|One more village connected.
+        for v, weight in adj[u]:  ##pf|Look at every neighbour v of u.
+            if not in_mst[v] and weight < key[v]:  ##pcheck|Useful only if v is not in the tree yet and this cable is cheaper than the best known one.
+                key[v] = weight  ##pkv|Record the new best cost.
+                parent[v] = u  ##ppv|Remember that v hangs off u.
+                pq.push((weight, v))  ##ppush|Push the new candidate.
+    return total_cost, parent, visited_count  ##pret|Give back total cost, parent array, number of villages reached.
+def switch_on_order(V, parent):  ##so|Topological sort (Kahn) of the parent-before-child rule, always taking the smallest ready village via a min-heap.
+    dag = [[] for _ in range(V)]  ##sd|dag[p] = list of children of p.
+    indegree = [0] * V  ##si|indegree[v] = number of villages that must be on before v (0 or 1).
+    for v in range(V):  ##sf|Go through every village...
+        if parent[v] != -1:  ##|...that has a parent.
+            dag[parent[v]].append(v)  ##sdg|Add the edge parent to v.
+            indegree[v] += 1  ##sin|v now waits for one village.
+    ready = MinHeap()  ##|Heap of villages that can be switched on now.
+    for i in range(V):  ##sr|Find villages with nothing to wait for...
+        if indegree[i] == 0:  ##|...
+            ready.push(i)  ##srp|...they are ready (normally just village 0).
+    order = []  ##|The answer list.
+    while not ready.is_empty():  ##sw|Until nothing is ready.
+        u = ready.pop()  ##spop|Smallest-numbered ready village.
+        order.append(u)  ##sap|Switch it on.
+        for nxt in dag[u]:  ##sn|Its children...
+            indegree[nxt] -= 1  ##sdec|...no longer wait for u.
+            if indegree[nxt] == 0:  ##|If they wait for nobody else...
+                ready.push(nxt)  ##spush|...they become ready.
+    if len(order) != V:  ##sck|If some village was never switched on, no valid order exists.
+        return None  ##snone|Signals IMPOSSIBLE.
+    return order  ##sret|The valid order.
+def read_non_empty_ints(message = "INPUT \n"):  ##rd|Keeps asking until a non-blank line is typed, then splits it into integers.
+    while True:
+        line = input(message).strip()
+        if line:
+            return [int(x) for x in line.split()]
+if __name__ == "__main__":  ##mn|The program starts here.
+    size = read_non_empty_ints("Enter n & m: ")  ##msz|Read the first line: n and m.
+    n = size[0]
+    m = size[1]
+    adj = create_graph(n)  ##mg|Build n empty adjacency lists.
+    for _ in range(m):  ##me|Read m cables.
+        u, v, cost = read_non_empty_ints("    u v cost:  ")  ##mrd|One cable: village u, village v, cost.
+        add_edge(adj, u, v, cost)  ##mae|Store it in both lists.
+    total_cost, parent, visited_count = prims_mst(n, adj, start=0)  ##mpm|Run Prim from village 0.
+    print(total_cost)  ##mpt|First output line: total cable cost.
+    if n == 0:
+        print("Edge Case 'n = 0'")
+    if visited_count != n:  ##mvc|Fewer villages reached than exist: graph is not connected.
+        print("IMPOSSIBLE")
+    order = switch_on_order(n, parent)  ##mso|Compute the switch-on order.
+    if order is None:  ##|No valid order?
+        print("IMPOSSIBLE")
+    else:  ##|Otherwise...
+        print(" ".join(str(v) for v in order))  ##mpo2|Print the order on one line.`;
+const NOTES={1:["Array-BST: children are at 2i+1 and 2i+2, so a lopsided tree runs out of slots after depth 4 and keys are reported as OVERFLOW (try R = 13).","Deletion: leaf = clear the slot; one child = move_subtree shifts the whole subtree up so every node lands on its new index; two children = copy the inorder successor, then fix the successor subtree.","Inside move_subtree is shown as one step (its logic is in the code panel). Blank lines, comments and header prints were left out of the listing."],2:["Heap entries are (cost, village). A village can be pushed several times; the in_mst check discards the stale copies when popped.","Prim is greedy: each village parent is where its cheapest connecting cable came from. Green edges in the graph are the MST so far.","The switch-on order is Kahn topological sort with a min-heap. Because the MST is a tree rooted at 0, an order always exists. If the graph were disconnected the code prints IMPOSSIBLE but still prints an order afterwards, which is worth mentioning.","MinHeap internals (sift up/down) are explained by clicking those lines; the trace shows the heap array after every push/pop."]};
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const f=(v,t)=>v===Infinity?'∞':Array.isArray(v)?(t?'[':'(')+v.map(x=>f(x)).join(', ')+(t?']':')'):typeof v=='boolean'?(v?'True':'False'):v;
+function parse(src){const L=[],K={};let last;src.split('\n').forEach((l,i)=>{const m=l.match(/^(.*?)\s*##(\w*)\|(.*)$/);if(m){last={i,e:m[3]};if(m[2])K[m[2]]=i}L.push({c:m?m[1]:l,e:last.e,from:last.i,own:!!m})});return{L,K}}
+const PC={1:parse(C1),2:parse(C2)};
+class H{constructor(){this.h=[]}lt(a,b){return Array.isArray(a)?a[0]<b[0]||a[0]==b[0]&&a[1]<b[1]:a<b}
+push(x){const h=this.h;h.push(x);let i=h.length-1;while(i>0){const p=(i-1)>>1;if(this.lt(h[i],h[p])){[h[i],h[p]]=[h[p],h[i]];i=p}else break}}
+pop(){const h=this.h;if(!h.length)return null;const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let s=i,a=2*i+1,b=2*i+2;if(a<h.length&&this.lt(h[a],h[s]))s=a;if(b<h.length&&this.lt(h[b],h[s]))s=b;if(s!=i){[h[i],h[s]]=[h[s],h[i]];i=s}else break}}return t}}
+function trace1(R,dk){const T=Array(31).fill(-1),tr=[],out=[];let V={},stk=[],hl=[];
+const S=(k,n)=>tr.push({k,n,T:[...T],V:structuredClone(V),stk:structuredClone(stk),hl:[...hl],out:[...out]});
+V={R};S('mR','R = '+R);S('mT','T = [-1] * 31: every slot empty');
+const keys=[...Array(12)].map((_,i)=>(R*(i+7))%89+10);V={R,keys};S('mk','keys = '+f(keys,1));
+for(const key of keys){V={key};hl=[];S('mi','call insert_bst(T, '+key+')');let idx=0,st='OVERFLOW';V.idx=0;S('i0','idx = 0 (start at root)');
+ while(idx<31){hl=[idx];V.idx=idx;S('ie','T['+idx+'] is '+(T[idx]<0?'-1, empty':T[idx]));
+  if(T[idx]<0){T[idx]=key;S('ip','T['+idx+'] = '+key);st='INSERTED';break}
+  if(key==T[idx]){S('id',key+' == '+T[idx]+': duplicate');st='DUPLICATE';break}
+  if(key<T[idx]){S('il',key+' < '+T[idx]+': go left');idx=2*idx+1;V.idx=idx;hl=idx<31?[idx]:[];S('ilv','idx = 2*idx+1 = '+idx)}
+  else{S('ig',key+' > '+T[idx]+': go right');idx=2*idx+2;V.idx=idx;hl=idx<31?[idx]:[];S('igv','idx = 2*idx+2 = '+idx)}}
+ if(st=='OVERFLOW'){hl=[];S('iov','idx = '+idx+' is not below 31: return OVERFLOW')}
+ V.status=st;out.push(st=='OVERFLOW'?'OVERFLOW '+key:st=='DUPLICATE'?'Skipped duplicate '+key:'After inserting '+key+': ['+T+']');
+ S(st=='OVERFLOW'?'mpo':st=='DUPLICATE'?'mpd':'mpr','status = '+st)}
+V={};hl=[];S('mb','call is_bst_valid(T)');S('vio','call iterative_inorder(T)');
+stk=[];S('ios','stack = empty');let res=[],curr=0;V={curr:0,result:[]};S('ioc','curr = 0');
+while(curr<31&&T[curr]>=0||stk.length){hl=curr<31?[curr]:[];S('iow','curr = '+curr+(curr<31&&T[curr]>=0?' holds a node':' is empty')+'; stack has '+stk.length+' item(s): keep going');
+ while(curr<31&&T[curr]>=0){stk.push(curr);hl=[curr];S('iopu','push index '+curr+' (key '+T[curr]+')');curr=2*curr+1;V.curr=curr;S('iol','curr = '+curr+' (left child)')}
+ curr=stk.pop();hl=[curr];V.curr=curr;S('iopo','pop index '+curr+' (key '+T[curr]+')');
+ res.push(T[curr]);V.result=[...res];S('ioa','result gets '+T[curr]);curr=2*curr+2;V.curr=curr;S('ior','curr = '+curr+' (right child)')}
+hl=[];S('iore','return '+f(res,1));const cnt=T.filter(x=>x>=0).length;V={inorder_vals:res,total_nodes:cnt};S('vcnt','total_nodes = '+cnt);
+S('vlen',res.length+' vs '+cnt+(res.length==cnt?': equal, continue':': differ, invalid'));
+const ok=res.length==cnt&&res.every((x,i)=>!i||res[i-1]<x);S('vl','check all neighbouring pairs');V.valid=ok;S('vret',ok?'strictly increasing: True':'not increasing: False');
+out.push('Inorder traversal: '+f(res,1));S('mpi','print inorder list');out.push(ok?'BST VALID':'INVALID');S('mpv','prints '+(ok?'BST VALID':'INVALID'));
+V={del_key:dk};S('mdk','del_key = '+dk);out.push('T before deletion: ['+T+']');S('mdb','array before deleting');
+const mv=(src,dst)=>{const st=[[src,dst]],mo=[];while(st.length){const[s,d]=st.pop();if(s<31&&T[s]>=0){mo.push([d,T[s]]);T[s]=-1;st.push([2*s+1,2*d+1],[2*s+2,2*d+2])}}mo.forEach(([d,v])=>{if(d<31)T[d]=v});return mo.map(([d,v])=>v+' to slot '+d).join(', ')};
+S('mdd','call delete_bst(T, '+dk+')');let idx=0;V={key:dk,idx:0};S('d0','idx = 0');
+while(idx<31&&T[idx]>=0){hl=[idx];V.idx=idx;S('de','compare '+dk+' with T['+idx+'] = '+T[idx]);if(dk==T[idx])break;
+ if(dk<T[idx]){idx=2*idx+1;V.idx=idx;S('dgl','go left: idx = '+idx)}else{idx=2*idx+2;V.idx=idx;S('dgr','go right: idx = '+idx)}}
+let found=idx<31&&T[idx]>=0;
+if(!found){hl=[];S('dnf','not found: return False');out.push('Key '+dk+' not found.');S('mda','nothing changed')}
+else{const l=2*idx+1,r=2*idx+2,hL=l<31&&T[l]>=0,hR=r<31&&T[r]>=0;V.left=l;V.right=r;V.has_left=hL;V.has_right=hR;hl=[idx];
+ if(!hL&&!hR){S('dc0','no children: leaf');T[idx]=-1;S('dc0a','T['+idx+'] = -1')}
+ else if(hL&&!hR){S('dc1','only a left child');const m=mv(l,idx);S('dc1a','move_subtree moved: '+m)}
+ else if(hR&&!hL){S('dc2','only a right child');const m=mv(r,idx);S('dc2a','move_subtree moved: '+m)}
+ else{S('dc3','two children: use inorder successor');let s=r;V.succ=s;hl=[s];S('ds0','succ = '+s);
+  while(2*s+1<31&&T[2*s+1]>=0){S('dsw','left child of '+s+' exists, keep going');s=2*s+1;V.succ=s;hl=[s];S('dsl','succ = '+s)}
+  T[idx]=T[s];hl=[idx];S('dsc','T['+idx+'] = '+T[s]);const sr=2*s+2;
+  if(sr<31&&T[sr]>=0){S('dsr','successor has a right subtree');const m=mv(sr,s);S('dsm','moved: '+m)}else{T[s]=-1;hl=[s];S('dsx','successor was a leaf: T['+s+'] = -1')}}
+ hl=[];S('dret','return True');out.push('T after deletion: ['+T+']');S('mda','array after deleting')}
+V={};S('mth','call tree_height(T)');let mx=0;stk=[];if(T[0]>=0){stk=[[0,0]];
+ while(stk.length){const[i,d]=stk.pop();V={idx:i,depth:d,max_depth:mx};hl=[i];S('thp','pop node at index '+i+', depth '+d);if(d>mx){mx=d;V.max_depth=mx;S('thm','max_depth = '+d)}
+  const l=2*i+1,r=2*i+2;if(l<31&&T[l]>=0)stk.push([l,d+1]);if(r<31&&T[r]>=0)stk.push([r,d+1])}}else mx=-1;
+hl=[];V={h:mx};S('thr','return '+mx);let last=-1;T.forEach((x,i)=>{if(x>=0)last=i});S('mes','call empty_slots_until_last(T)');V={last_used:last};S('esl','last used index = '+last);
+const ec=last<0?0:T.slice(0,last+1).filter(x=>x<0).length;V={h:mx,empty_count:ec};S('esr','-1 slots in 0..'+last+' = '+ec);
+out.push('Height: '+mx);out.push('Empty slots up to last used index: '+ec);S('mpe','final answers');return tr}
+function trace2(txt){const a=txt.split(/\s+/).filter(Boolean).map(Number),n=a[0],m=a[1],E=[];for(let i=0;i<m;i++)E.push(a.slice(2+3*i,5+3*i));
+const tr=[],Y={out:[],cur:-1,edge:null,adj:[],key:[],parent:[],inm:[],pq:[],ind:[],ready:[],order:[],dag:[],tot:0,vc:0,ph:0};
+const S=(k,nt)=>tr.push({k,n:nt,G:{n,E},...structuredClone(Y)});const fi=x=>x===Infinity?'∞':x;
+let adj=Array.from({length:n},()=>[]);const sh=()=>Y.adj=adj.map((l,i)=>i+': '+l.map(x=>'('+x[0]+', '+x[1]+')').join(' '));
+sh();S('mg','adj = '+n+' empty lists');
+E.forEach(([u,v,c])=>{Y.edge=[u,v];adj[u].push([v,c]);sh();S('aeu','adj['+u+'] gets ('+v+', '+c+')');if(u!=v){adj[v].push([u,c]);sh();S('aev','adj['+v+'] gets ('+u+', '+c+')')}});Y.edge=null;
+S('mpm','call prims_mst(n, adj, start=0)');Y.key=Array(n).fill(Infinity);S('pk','key = [∞] * n');Y.parent=Array(n).fill(-1);S('pp','parent = [-1] * n');Y.inm=Array(n).fill(false);S('pin','in_mst = all False');
+Y.key[0]=0;S('pks','key[0] = 0');const pq=new H();pq.push([0,0]);Y.pq=pq.h.slice();S('ppush0','push (0, 0)');
+while(pq.h.length){const[c,u]=pq.pop();Y.pq=pq.h.slice();Y.cur=u;S('ppop','pop (cost '+c+', village '+u+')');
+ if(Y.inm[u]){S('pskip','village '+u+' already in tree: skip this stale entry');continue}
+ Y.inm[u]=true;S('pmark','in_mst['+u+'] = True');Y.tot+=c;S('ptot','total_cost += '+c+' gives '+Y.tot);Y.vc++;S('pvc','visited_count = '+Y.vc);
+ for(const[v,w]of adj[u]){Y.edge=[u,v];const ok=!Y.inm[v]&&w<Y.key[v];S('pcheck','neighbour '+v+', cost '+w+': '+(Y.inm[v]?'already in tree, skip':ok?w+' < key['+v+'] = '+fi(Y.key[v])+', update':w+' is not below key['+v+'] = '+fi(Y.key[v])+', skip'));
+  if(ok){Y.key[v]=w;S('pkv','key['+v+'] = '+w);Y.parent[v]=u;S('ppv','parent['+v+'] = '+u);pq.push([w,v]);Y.pq=pq.h.slice();S('ppush','push ('+w+', '+v+')')}}Y.edge=null}
+Y.cur=-1;S('pret','return total '+Y.tot+', parents '+f(Y.parent,1)+', reached '+Y.vc);Y.out.push(String(Y.tot));S('mpt','prints '+Y.tot);
+if(Y.vc!=n){Y.out.push('IMPOSSIBLE');S('mvc','not all reached: IMPOSSIBLE')}else S('mvc','all '+n+' villages reached, nothing printed');
+Y.ph=1;S('mso','call switch_on_order(n, parent)');const dag=Array.from({length:n},()=>[]),sd=()=>Y.dag=dag.map((l,i)=>i+' → ['+l.join(', ')+']');
+sd();S('sd','dag = empty child lists');Y.ind=Array(n).fill(0);S('si','indegree = [0] * n');const P=Y.parent;
+for(let v=0;v<n;v++)if(P[v]!=-1){Y.edge=[P[v],v];dag[P[v]].push(v);sd();S('sdg','dag['+P[v]+'] gets '+v);Y.ind[v]++;S('sin','indegree['+v+'] = 1')}Y.edge=null;
+const rd=new H();for(let i=0;i<n;i++)if(Y.ind[i]==0){rd.push(i);Y.ready=rd.h.slice();S('srp','push '+i+' (no prerequisite)')}
+const ord=[];while(rd.h.length){const u=rd.pop();Y.ready=rd.h.slice();Y.cur=u;S('spop','pop smallest ready village: '+u);ord.push(u);Y.order=[...ord];S('sap','order = '+f(ord,1));
+ for(const x of dag[u]){Y.ind[x]--;S('sdec','indegree['+x+'] becomes '+Y.ind[x]);if(Y.ind[x]==0){rd.push(x);Y.ready=rd.h.slice();S('spush','village '+x+' is ready: push')}}}
+Y.cur=-1;S('sck','len(order) = '+ord.length+' vs n = '+n);if(ord.length!=n){S('snone','return None');Y.out.push('IMPOSSIBLE')}else{S('sret','return '+f(ord,1));Y.out.push(ord.join(' '));S('mpo2','prints the order')}return tr}
+function tree(T,hl){let e='',g='';T.forEach((v,i)=>{if(v<0)return;const d=Math.floor(Math.log2(i+1)),X=(i+1-2**d+.5)/2**d*600+10,y=16+d*34;if(i){const p=(i-1)>>1;if(T[p]>=0){const pd=d-1;e+=`<line x1="${(p+1-2**pd+.5)/2**pd*600+10}" y1="${16+pd*34}" x2="${X}" y2="${y}"/>`}}g+=`<g class="${hl.includes(i)?'h':''}"><circle cx="${X}" cy="${y}" r="12"/><text x="${X}" y="${y+4}">${v}</text></g>`});return`<svg viewBox="0 0 620 160" class="tv">${e}${g}</svg>`}
+function graph(s){const n=s.G.n,p=i=>[150+95*Math.cos(2*Math.PI*i/n-Math.PI/2),110+85*Math.sin(2*Math.PI*i/n-Math.PI/2)];let h='';
+s.G.E.forEach(([u,v,c])=>{const a=p(u),b=p(v),m=s.parent[u]==v&&s.inm[u]||s.parent[v]==u&&s.inm[v],t=s.edge&&(s.edge[0]==u&&s.edge[1]==v||s.edge[0]==v&&s.edge[1]==u);h+=`<line class="${m?'m':t?'t':''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-3}">${c}</text>`});
+for(let i=0;i<n;i++){const q=p(i);h+=`<g class="${s.order.includes(i)?'o':s.inm[i]?'g':''} ${s.cur==i?'c':''}"><circle cx="${q[0]}" cy="${q[1]}" r="13"/><text x="${q[0]}" y="${q[1]+4}">${i}</text></g>`}return`<svg viewBox="0 0 300 220" class="gv">${h}</svg>`}
+const vars=o=>Object.entries(o).map(([k,v])=>`<div><span class="k">${k}</span> = ${esc(f(v,1))}</div>`).join('');
+function state(s){if(tab==1)return`<h4>Array T (index on top)</h4><div class="arr">${s.T.map((v,i)=>`<div class="${s.hl.includes(i)?'h ':''}${v<0?'e':''}"><i>${i}</i>${v<0?'−1':v}</div>`).join('')}</div><h4>Tree drawn from T</h4>${tree(s.T,s.hl)}<h4>Variables</h4>${vars(s.V)}<h4>Stack (top = right)</h4><div>${esc(f(s.stk,1))}</div><h4>Printed output</h4><pre>${esc(s.out.join('\n'))}</pre>`;
+const o={};if(s.ph==0)Object.assign(o,{key:s.key,parent:s.parent,in_mst:s.inm,heap:s.pq,total_cost:s.tot,visited_count:s.vc});else Object.assign(o,{parent:s.parent,indegree:s.ind,ready:s.ready,order:s.order});
+return`<h4>Graph (green = MST edges, dashed = edge being examined, orange = switched on)</h4>${graph(s)}<h4>Variables</h4>${vars(o)}<h4>adj</h4><pre>${esc(s.adj.join('\n'))}</pre>${s.ph?`<h4>dag</h4><pre>${esc(s.dag.join('\n'))}</pre>`:''}<h4>Printed output</h4><pre>${esc(s.out.join('\n'))}</pre>`}
+let tab=1,P={},sel=null,timer=null;
+function renderCode(){$('#code').innerHTML=PC[tab].L.map((l,i)=>`<div class="ln" data-i="${i}"><b>${i+1}</b>${esc(l.c)}</div>`).join('');$('#notes').innerHTML='<h4>Things to remember when explaining</h4><ul>'+NOTES[tab].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'}
+function expl(li,note){const L=PC[tab].L[li];$('#exp').innerHTML=`<div class="lbl">Line ${li+1}${L.own?'':' · belongs to the block starting at line '+(L.from+1)}</div><code>${esc(L.c.trim())}</code><p>${esc(L.e)}</p>${note?`<div class="note">▶ In this run: ${esc(note)}</div>`:''}`}
+function draw(){const p=P[tab],s=p.steps[p.i],c=PC[tab];document.querySelectorAll('.ln').forEach(e=>e.classList.remove('cur','sel'));
+ const li=c.K[s.k],el=document.querySelector('.ln[data-i="'+li+'"]');el.classList.add('cur');
+ if(sel!=null){document.querySelector('.ln[data-i="'+sel+'"]').classList.add('sel');expl(sel,sel==li?s.n:null)}else expl(li,s.n);
+ const cd=$('#code');if(el.offsetTop<cd.scrollTop+20||el.offsetTop>cd.scrollTop+cd.clientHeight-40)cd.scrollTop=el.offsetTop-cd.clientHeight/3;
+ $('#st').innerHTML=state(s);$('#sl').max=p.steps.length-1;$('#sl').value=p.i;$('#ct').textContent='Step '+(p.i+1)+' / '+p.steps.length}
+function go(i){const p=P[tab];p.i=Math.max(0,Math.min(p.steps.length-1,i));sel=null;draw()}
+function run(){try{P[tab]={steps:tab==1?trace1(+$('#iR').value,+$('#iD').value):trace2($('#ta').value),i:0};sel=null;draw()}catch(e){$('#st').textContent='Input error: '+e.message}}
+function setTab(t){tab=t;clearInterval(timer);$('#pl').textContent='▶ Play';$('#t1').classList.toggle('on',t==1);$('#t2').classList.toggle('on',t==2);
+ $('#inp').innerHTML=t==1?'R <input id="iR" type="number" value="13"> delete key <input id="iD" type="number" value="38"> <button id="run">Run</button>':'<span>n m, then m lines of u v cost:</span><textarea id="ta">6 8\n0 1 4\n0 2 2\n1 2 5\n1 3 10\n2 3 3\n2 4 7\n3 4 8\n3 5 6</textarea> <button id="run">Run</button>';
+ $('#run').onclick=run;renderCode();run()}
+$('#code').onclick=e=>{const l=e.target.closest('.ln');if(l){sel=+l.dataset.i;draw()}};
+$('#t1').onclick=()=>setTab(1);$('#t2').onclick=()=>setTab(2);$('#b0').onclick=()=>go(0);$('#bp').onclick=()=>go(P[tab].i-1);$('#bn').onclick=()=>go(P[tab].i+1);$('#sl').oninput=e=>go(+e.target.value);
+$('#pl').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#pl').textContent='▶ Play'}else{$('#pl').textContent='⏸ Pause';timer=setInterval(()=>{const p=P[tab];if(p.i>=p.steps.length-1){clearInterval(timer);timer=null;$('#pl').textContent='▶ Play'}else go(p.i+1)},900)}};
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)&&e.target.id!='sl')return;if(e.key=='ArrowRight')go(P[tab].i+1);if(e.key=='ArrowLeft')go(P[tab].i-1)});
+setTab(1);
+</script></body></html>
