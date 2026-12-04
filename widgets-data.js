@@ -1,8 +1,30 @@
 // DSA Interactive Hub - Widgets Data Manifest
-// Generated on: 2026-12-03 22:49:11
+// Generated on: 2026-12-04 19:09:08
 // DO NOT EDIT DIRECTLY: Run 'update_widgets.py' or 'update-widgets.bat' to re-index!
 
 const DSA_WIDGETS = [
+  {
+    "id": "0__me_DSA_Lab_7_and_Lab_8_Walkthrough",
+    "filename": "widgets/0. Me/DSA Lab 7 and Lab 8 Walkthrough.html",
+    "title": "DSA Labs 7 and 8 Walkthrough",
+    "subtitle": "DSA Lab 7 and Lab 8 · line-by-line code walkthrough",
+    "stamp": "GENERAL DSA",
+    "category": "General DSA",
+    "categoryIcon": "📚",
+    "categoryColor": "#c89b3c",
+    "description": "Click any code line to read what it does. Press Next ▶ (or the arrow keys) to run the program one step at a time and watch the variables change. Yellow = line being executed.",
+    "tags": [
+      "General DSA",
+      "Pointers",
+      "Two Pointers"
+    ],
+    "sizeKb": 40.7,
+    "linesCount": 403,
+    "estimatedMinutes": 10,
+    "lastModified": "Dec 4, 2026",
+    "timestamp": 1796351062,
+    "subfolder": "0. Me"
+  },
   {
     "id": "0__me_DSA_Lab_5_and_Lab_6_Walkthrough",
     "filename": "widgets/0. Me/DSA Lab 5 and Lab 6 Walkthrough.html",
