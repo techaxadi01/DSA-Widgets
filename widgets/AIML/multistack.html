@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stacks &amp; Queues Lab: Multi-Stack, Priority Queue, Deque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#EEF1FB; --ink:#1E1B4B; --ink-soft:#4B4880; --line:#D9DDF3; --card:#FFFFFF;
+  --s1:#FF5D8F; --s2:#16B3CC; --s3:#FFA412;
+  --violet:#7C3AED; --teal:#0E9F9E; --indigo:#5B5BF0; --green:#12B981; --red:#EF4444;
+  --code-bg:#1B1842;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+  --accent:var(--s1);
+  --head-h:58px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;font-family:var(--body);color:var(--ink);font-size:16px;line-height:1.6;background:var(--bg);
+  background-image:radial-gradient(#D3D8F2 1.2px, transparent 1.2px);background-size:22px 22px;
+}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--indigo);outline-offset:2px;border-radius:8px}
+
+/* ---------- Top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1640px;margin:0 auto;padding:0 16px;height:var(--head-h);display:flex;align-items:center;gap:16px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{display:flex;gap:3px;align-items:flex-end;height:28px}
+.brand-mark span{width:8px;border-radius:3px}
+.brand-mark span:nth-child(1){height:28px;background:var(--s1)}
+.brand-mark span:nth-child(2){height:20px;background:var(--s2)}
+.brand-mark span:nth-child(3){height:12px;background:var(--s3)}
+.brand h1{font-family:var(--display);font-size:1.35rem;line-height:1;margin:0;font-weight:800;white-space:nowrap}
+.brand p{margin:1px 0 0;font-size:.78rem;color:var(--ink-soft);white-space:nowrap}
+.tabs{display:flex;gap:6px}
+.tab{white-space:nowrap;border:2px solid transparent;background:#F2F3FC;color:var(--ink);padding:6px 14px;border-radius:999px;cursor:pointer;font-weight:800;display:flex;align-items:center;gap:8px;font-size:.92rem}
+.tab .dot{width:11px;height:11px;border-radius:50%}
+.tab[data-tab="ms"] .dot{background:linear-gradient(90deg,var(--s1) 33%,var(--s2) 33% 66%,var(--s3) 66%)}
+.tab[data-tab="pq"] .dot{background:var(--violet)}
+.tab[data-tab="dq"] .dot{background:var(--teal)}
+.tab:hover{background:#E6E8FA}
+.tab[aria-selected="true"]{background:#fff}
+.tab[data-tab="ms"][aria-selected="true"]{border-color:var(--s1)}
+.tab[data-tab="pq"][aria-selected="true"]{border-color:var(--violet)}
+.tab[data-tab="dq"][aria-selected="true"]{border-color:var(--teal)}
+.scroll-hint{font-size:.8rem;font-weight:800;color:var(--ink-soft);text-decoration:none;white-space:nowrap}
+.scroll-hint:hover{color:var(--ink)}
+
+/* ---------- Panels & single-screen stage ---------- */
+.panel{max-width:1640px;margin:0 auto;padding:12px 16px 50px}
+.panel[hidden]{display:none}
+#tab-ms{--accent:var(--s1)} #tab-pq{--accent:var(--violet)} #tab-dq{--accent:var(--teal)}
+.stage{
+  display:grid;gap:12px;
+  grid-template-columns:clamp(190px,16vw,250px) minmax(0,1fr) clamp(230px,21vw,320px);
+}
+@media (min-width:900px) and (min-height:520px){
+  .stage{height:calc(100vh - var(--head-h) - 24px)}
+}
+.card{background:var(--card);border-radius:18px;border:1px solid var(--line);min-height:0}
+.controls{padding:14px;display:flex;flex-direction:column;gap:10px;border-top:6px solid var(--accent);overflow:auto}
+.controls h2,.walk h2{font-family:var(--display);font-size:1.2rem;margin:0;line-height:1.2}
+.hint{font-size:.84rem;color:var(--ink-soft);margin:0;line-height:1.45}
+.field label,.field .lbl{display:block;font-weight:800;font-size:.8rem;margin-bottom:4px}
+.field input[type=number]{width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;font-size:1rem;font-weight:700;color:var(--ink);background:#FAFBFF}
+.field input[type=number]:focus{border-color:var(--accent);outline:none}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn{border:none;border-radius:10px;padding:8px 8px;font-weight:800;cursor:pointer;color:#fff;background:var(--accent);font-size:.9rem;line-height:1.25}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:#F1F2FB;color:var(--ink)}
+.btn.warn{background:#FF6B6B}
+.btn.dark{background:var(--ink)}
+.stack-pick{display:flex;gap:5px}
+.stack-pick button{flex:1;border:2px solid transparent;border-radius:10px;padding:6px 2px;cursor:pointer;font-weight:800;color:#fff;opacity:.5;font-size:.74rem;white-space:nowrap;min-width:0;overflow:hidden}
+.stack-pick button[aria-pressed="true"]{opacity:1;border-color:var(--ink)}
+.stack-pick .p0{background:var(--s1)} .stack-pick .p1{background:var(--s2)} .stack-pick .p2{background:var(--s3)}
+.seg{display:flex;background:#F1F2FB;border-radius:10px;padding:3px}
+.seg button{flex:1;border:none;background:transparent;padding:6px;border-radius:8px;font-weight:800;cursor:pointer;color:var(--ink-soft);font-size:.88rem}
+.seg button[aria-pressed="true"]{background:var(--violet);color:#fff}
+.mode-note{font-size:.82rem;font-weight:700;background:#F3EEFF;border-radius:10px;padding:7px 9px;margin:0;line-height:1.4}
+
+/* ---------- Walkthrough (right) ---------- */
+.walk{padding:14px;display:flex;flex-direction:column;gap:9px;overflow:hidden;border-top:6px solid var(--green)}
+.walk-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.switch{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.8rem;cursor:pointer}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:38px;height:22px;border-radius:999px;background:#CBD0EC;position:relative;flex:0 0 auto;transition:background .2s}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch input:checked + .track{background:var(--green)}
+.switch input:checked + .track::after{transform:translateX(16px)}
+.switch input:focus-visible + .track{outline:3px solid var(--indigo);outline-offset:2px}
+.btn.next{background:var(--green);font-size:1.05rem;padding:10px}
+.btn.next:disabled{background:#B8C2D6;opacity:1}
+.btn.next.waiting{animation:nudge 1.3s ease-in-out infinite}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(18,185,129,.55)}50%{box-shadow:0 0 0 8px rgba(18,185,129,0)}}
+.step-hint{margin:0;font-size:.78rem;color:var(--ink-soft);line-height:1.4}
+.speed{display:flex;align-items:center;gap:8px;font-size:.76rem;font-weight:700;color:var(--ink-soft)}
+.speed input{flex:1;accent-color:var(--green);min-width:0}
+.op-title{font-family:var(--display);font-weight:700;font-size:1.02rem;line-height:1.25;background:color-mix(in srgb,var(--accent) 12%,white);border-radius:10px;padding:7px 10px}
+.steplist{list-style:none;margin:0;padding:0 2px 0 0;flex:1;min-height:90px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.steplist li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:7px 8px;border-radius:10px;background:#F7F8FE;font-size:.86rem;line-height:1.45;color:var(--ink-soft)}
+.steplist li .sn{width:24px;height:24px;border-radius:50%;background:#CBD0EC;color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center}
+.steplist li.cur{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--accent)}
+.steplist li.cur .sn{background:var(--accent)}
+.steplist li.fin .sn{background:var(--green)}
+.steplist li.fin.cur{box-shadow:inset 0 0 0 2px var(--green)}
+.steplist li.err .sn{background:var(--red)}
+.steplist li.err.cur{box-shadow:inset 0 0 0 2px var(--red)}
+.steplist li.inote .sn{background:var(--indigo)}
+.scode{display:inline-block;margin-top:3px;font-family:var(--mono);font-size:.76rem;background:var(--code-bg);color:#9BE7A8;padding:1px 7px;border-radius:6px;white-space:pre-wrap;word-break:break-word}
+.history summary{font-weight:800;font-size:.8rem;cursor:pointer;color:var(--ink-soft)}
+.log{max-height:92px;overflow:auto;font-size:.76rem;margin-top:4px}
+.log div{padding:3px 7px;border-radius:6px;margin-bottom:3px;background:#F7F8FE;border-left:3px solid var(--accent)}
+.log div.err{border-left-color:var(--red)} .log div.ok{border-left-color:var(--green)} .log div.info{border-left-color:var(--indigo)}
+
+/* ---------- Visual (centre) ---------- */
+.viz{padding:12px 16px;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.viz-head h3{font-family:var(--display);font-size:1.3rem;margin:0;line-height:1.15}
+.viz-head p{margin:1px 0 0;color:var(--ink-soft);font-size:.86rem;line-height:1.4}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.76rem;font-weight:700;color:var(--ink-soft)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:13px;height:13px;border-radius:4px;display:inline-block}
+.sect{font-weight:800;font-size:.8rem;color:var(--ink-soft);margin:0 0 3px}
+.box{background:#FAFBFF;border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+
+/* Labelled array table (shared) */
+.atable{display:grid;grid-template-columns:74px repeat(var(--cols),minmax(0,1fr));gap:4px;align-items:stretch}
+.rl{font-size:.74rem;font-weight:800;color:var(--ink-soft);display:flex;align-items:center;justify-content:flex-end;padding-right:6px;text-align:right;line-height:1.15}
+.pc{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:22px}
+.ic{text-align:center;font-size:.8rem;font-weight:800;color:#6D71A6;background:#EDEFFA;border-radius:6px;padding:1px 0}
+.ic.hi{background:var(--ink);color:#fff}
+.nc{text-align:center;font-size:.8rem;font-weight:800;color:#6D71A6;border:1px dashed #CBD0EC;border-radius:6px;padding:1px 0}
+.cell{border-radius:10px;background:#F3F4FB;border:2px dashed #CBD0EC;min-height:42px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:1.25rem;font-weight:800;color:#fff;transition:background .25s}
+.cell.s0{background:var(--s1);border:2px solid var(--s1)}
+.cell.s1{background:var(--s2);border:2px solid var(--s2)}
+.cell.s2{background:var(--s3);border:2px solid var(--s3)}
+.cell.used{background:var(--teal);border:2px solid var(--teal)}
+.cell.hv{background:#8B5CF6;border:2px solid #8B5CF6}
+.cell.freeslot{color:#9A9DC4;font-family:var(--body);font-size:.7rem}
+.ptr{white-space:nowrap;font-size:.66rem;font-weight:800;padding:0 6px;border-radius:999px;color:#fff;line-height:1.6}
+.ptr.free{background:var(--ink)} .ptr.p0{background:var(--s1)} .ptr.p1{background:var(--s2)} .ptr.p2{background:var(--s3)}
+.ptr.pf{background:var(--s1)} .ptr.pr{background:var(--indigo)} .ptr.pt{background:#E08A00}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:3px 10px;border-radius:999px;background:#F1F2FB;font-weight:700;font-size:.8rem}
+.chip.c0{background:#FFE4EC} .chip.c1{background:#DDF6FA} .chip.c2{background:#FFF0D6} .chip.cr{background:#E3E3FD} .chip.cf{font-family:var(--mono);font-weight:600;font-size:.74rem;background:#EAF7F6}
+
+/* highlight states */
+.target{box-shadow:0 0 0 3px #fff,0 0 0 6px #FFA412!important}
+.picked{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--red)!important}
+.cell.cmp{background:#FFA412;border-color:#FFA412}
+.cell.neu{background:var(--s1);border-color:var(--s1)}
+.cell.done{background:var(--green);border-color:var(--green)}
+.cell.out{background:var(--red);border-color:var(--red)}
+
+/* Multi-stack towers */
+.towers{flex:1;min-height:170px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tower{display:flex;flex-direction:column;border-radius:14px;background:#FAFBFF;border:2px solid var(--line);padding:8px;cursor:pointer;min-height:0}
+.tower.sel{border-color:var(--tc)}
+.tower h4{margin:0 0 5px;font-family:var(--display);font-size:1rem;display:flex;justify-content:space-between;align-items:center;line-height:1.2}
+.tower h4 small{font-family:var(--body);font-size:.74rem;color:var(--ink-soft);font-weight:700}
+.well{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px;border:3px solid var(--tc);border-top:none;border-radius:0 0 12px 12px;padding:5px}
+.well::before{content:"";flex:1}
+.plate{background:var(--tc);color:#fff;border-radius:8px;padding:2px 9px;display:flex;justify-content:space-between;align-items:center;font-weight:800;flex:0 0 auto}
+.plate .v{font-family:var(--display);font-size:1.02rem}
+.plate .at{font-size:.68rem;opacity:.92}
+.plate.is-top{outline:2px solid var(--ink);outline-offset:1px}
+.empty-note{text-align:center;color:#9A9DC4;font-weight:700;font-size:.84rem;padding:8px 0}
+
+/* Priority-queue tree */
+.pq-tree{flex:1;min-height:170px;display:flex;background:#FBFAFF;border:1px solid #E7E1FB;border-radius:14px}
+.pq-tree svg{width:100%;height:100%}
+.pq-tree line{stroke:#C7C3F2;stroke-width:3}
+.pq-tree .node circle{stroke:#fff;stroke-width:3}
+.pq-tree text.v{font-family:var(--display);font-weight:800;font-size:20px;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.pq-tree text.i{font-family:var(--body);font-weight:800;font-size:12px;fill:#8A86C4;text-anchor:middle}
+.formula{font-size:.78rem;color:var(--ink-soft);font-weight:700;margin:4px 0 0}
+
+/* Deque */
+.lane{display:grid;grid-template-columns:88px minmax(0,1fr) 88px;gap:8px;align-items:center}
+.endcap{border-radius:12px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;color:#fff;text-align:center;padding:8px 4px;font-weight:800;line-height:1.2}
+.endcap b{display:block;font-size:.95rem}
+.endcap span{font-size:.7rem;opacity:.95}
+.endcap.front{background:var(--s1)} .endcap.rear{background:var(--indigo)}
+.cars{display:flex;justify-content:center;align-items:center;gap:7px;min-height:96px;overflow-x:auto;padding:6px 2px;background:#fff;border:2px dashed #CFEDEC;border-radius:12px}
+.car{flex:0 0 auto;width:64px;height:76px;border-radius:12px;background:var(--teal);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800}
+.car .v{font-family:var(--display);font-size:1.6rem;line-height:1}
+.car .at{font-size:.64rem;opacity:.92}
+.car.is-front{background:var(--s1)} .car.is-rear{background:var(--indigo)}
+.car.is-front.is-rear{background:linear-gradient(135deg,var(--s1) 50%,var(--indigo) 50%)}
+.car.ghost{background:#FFF4DE;color:#B86E00;border:2px dashed #FFA412}
+.wrapline{position:relative;height:16px;margin:2px 0 0 78px;border:2px dashed var(--teal);border-top:none;border-radius:0 0 14px 14px}
+.wrapline::before{content:"";position:absolute;left:-7px;top:-8px;border:6px solid transparent;border-bottom:9px solid var(--teal)}
+.wrapnote{margin:2px 0 0 78px;text-align:center;font-size:.74rem;font-weight:700;color:var(--teal)}
+.dq-stack{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.dq-stack>.box{flex:1;display:flex;flex-direction:column;min-height:0}
+.dq-stack>.box .sect{margin-bottom:auto;padding-bottom:8px}
+.dq-stack>.box>:last-child{margin-bottom:auto}
+
+/* Motion */
+.just{animation:popIn .45s cubic-bezier(.3,1.6,.5,1)}
+.leaving{animation:leave .4s ease forwards}
+@keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes leave{to{transform:translateY(-14px) scale(.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- Learn section ---------- */
+.learn{max-width:1100px;margin:36px auto 0}
+.learn-intro{text-align:center;margin-bottom:22px}
+.learn-intro h2{font-family:var(--display);font-size:2.2rem;margin:0;line-height:1.1}
+.learn-intro p{margin:8px auto 0;max-width:62ch;color:var(--ink-soft);font-size:1.05rem}
+.block{background:#fff;border-radius:22px;border:1px solid var(--line);padding:24px 28px;margin-bottom:16px}
+.block h3{font-family:var(--display);font-size:1.5rem;margin:0 0 8px;line-height:1.2}
+.block h4{font-family:var(--display);font-size:1.15rem;margin:16px 0 4px}
+.block p,.block li{max-width:78ch}
+.block p{margin:0 0 10px}
+.block ul{margin:0 0 10px;padding-left:22px}
+.analogy{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;background:color-mix(in srgb,var(--accent) 10%,white);border-radius:16px;padding:14px 20px;margin:12px 0}
+.analogy .emoji{font-size:2.6rem;line-height:1}
+.analogy p{margin:0}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mcard{border-radius:16px;padding:14px 16px;background:#F7F8FE;border-top:5px solid var(--c,var(--accent))}
+.mcard b{display:block;font-family:var(--display);font-size:1.1rem;margin-bottom:4px}
+.mcard p{font-size:.93rem;margin:0 0 6px}
+.steps{list-style:none;padding:0;margin:12px 0 0;counter-reset:st}
+.steps li{counter-increment:st;position:relative;padding:3px 0 14px 54px}
+.steps li::before{content:counter(st);position:absolute;left:0;top:0;width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--display);font-weight:800;font-size:1.15rem;display:flex;align-items:center;justify-content:center}
+.steps li::after{content:"";position:absolute;left:18px;top:42px;bottom:2px;width:2px;background:var(--line)}
+.steps li:last-child::after{display:none}
+.steps b{display:block}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:10px}
+.app{border-radius:16px;padding:14px 16px;background:#F7F8FE;border-left:6px solid var(--c,var(--accent))}
+.app .ic{font-size:1.5rem}
+.app b{display:block;margin:2px 0 3px}
+.app span{font-size:.92rem;color:var(--ink-soft);display:block;line-height:1.5}
+.tbl-wrap{overflow-x:auto;border-radius:14px;border:1px solid var(--line);margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:color-mix(in srgb,var(--accent) 12%,white);font-weight:800}
+tr:last-child td{border-bottom:none}
+td code,p code,li code,.mcard code{font-family:var(--mono);font-size:.86em;background:#F1F2FB;padding:1px 6px;border-radius:6px}
+.big-o{font-family:var(--mono);font-weight:600;color:var(--green)}
+.mini{display:flex;gap:4px;margin:10px 0;flex-wrap:wrap}
+.mini span{width:46px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:.85rem}
+.mini .a{background:var(--s1)} .mini .b{background:var(--s2)} .mini .e{background:#F3F4FB;border:2px dashed #CBD0EC;color:#9A9DC4}
+.code-wrap{border-radius:18px;overflow:hidden;background:var(--code-bg);margin-top:10px}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:#262257;color:#C9C6F5;font-weight:700;font-size:.86rem}
+.code-bar .dots{display:flex;gap:6px}
+.code-bar .dots i{width:11px;height:11px;border-radius:50%;display:block}
+.code-bar .dots i:nth-child(1){background:#FF5F57}.code-bar .dots i:nth-child(2){background:#FEBC2E}.code-bar .dots i:nth-child(3){background:#28C840}
+.copy{border:none;background:#3A3580;color:#fff;border-radius:8px;padding:4px 12px;font-weight:800;cursor:pointer}
+pre{margin:0;padding:16px 20px;overflow-x:auto;font-family:var(--mono);font-size:.86rem;line-height:1.65;color:#E7E5FF;max-height:640px}
+.tk-c{color:#7F8BB8;font-style:italic} .tk-s{color:#9BE7A8} .tk-p{color:#FF9EC0} .tk-n{color:#FFC96B} .tk-k{color:#8FB7FF;font-weight:600} .tk-t{color:#6FE3EE}
+.output{margin-top:10px;background:#0F0D2B;color:#9BE7A8;font-family:var(--mono);font-size:.86rem;border-radius:14px;padding:12px 18px;white-space:pre-wrap}
+.output::before{content:"Program output";display:block;color:#8A86C4;font-family:var(--body);font-weight:800;font-size:.8rem;margin-bottom:4px}
+.note{border-radius:14px;padding:12px 16px;background:#FFF7E3;border-left:6px solid var(--s3);margin:10px 0 0}
+.quiz details{background:#F7F8FE;border-radius:12px;padding:10px 14px;margin-bottom:8px}
+.quiz summary{font-weight:800;cursor:pointer}
+.quiz details p{margin:8px 0 0}
+footer{text-align:center;color:var(--ink-soft);font-size:.88rem;padding:10px 0 30px}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1200px){
+  .brand p,.scroll-hint{display:none}
+  .lane{grid-template-columns:70px minmax(0,1fr) 70px}
+  .endcap b{font-size:.82rem}
+  .car{width:54px;height:66px}
+  .car .v{font-size:1.3rem}
+  .cell.freeslot{font-size:.6rem}
+  .legend{font-size:.7rem;gap:3px 10px}
+  .viz-head p{display:none}
+}
+
+@media (max-width:899px){
+  .stage{grid-template-columns:1fr}
+  .walk{max-height:none}
+  .steplist{max-height:260px}
+  .towers{min-height:260px}
+  .pq-tree{min-height:260px}
+  .scroll-hint{display:none}
+  .dq-stack>.box{flex:none}
+  .viz{overflow:visible}
+}
+@media (max-width:760px){
+  .topbar-inner{height:auto;flex-wrap:wrap;padding:8px 12px}
+  .brand p{display:none}
+  .tab{padding:5px 10px;font-size:.82rem;white-space:nowrap}
+  .two-col,.three-col{grid-template-columns:1fr}
+  .atable{grid-template-columns:54px repeat(var(--cols),minmax(0,1fr))}
+  .cell{font-size:.95rem;min-height:36px;overflow:hidden}
+  .cell.freeslot{font-size:0}
+  .towers{grid-template-columns:1fr}
+  .block{padding:18px 16px}
+  .analogy{grid-template-columns:1fr}
+  .lane{grid-template-columns:1fr}
+  .wrapline,.wrapnote{margin-left:58px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div>
+        <h1>Stacks &amp; Queues Lab</h1>
+        <p>Try an operation, press Next step, watch the picture change.</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Data structures">
+      <button class="tab" role="tab" data-tab="ms" aria-selected="true"><span class="dot"></span>Multi-Stack</button>
+      <button class="tab" role="tab" data-tab="pq" aria-selected="false"><span class="dot"></span>Priority Queue</button>
+      <button class="tab" role="tab" data-tab="dq" aria-selected="false"><span class="dot"></span>Deque</button>
+    </nav>
+    <a class="scroll-hint" href="#" id="to-learn">Read the theory ▼</a>
+  </div>
+</header>
+
+<!-- ======================================================= -->
+<!-- MULTI-STACK                                              -->
+<!-- ======================================================= -->
+<section class="panel" id="tab-ms" role="tabpanel">
+  <div class="stage">
+    <aside class="card controls">
+      <h2>Operations</h2>
+      <p class="hint">Three stacks share one array of 10 boxes. Pick a stack, then push or pop.</p>
+      <div class="field">
+        <span class="lbl">Choose a stack</span>
+        <div class="stack-pick" id="ms-pick">
+          <button class="p0" data-s="0" aria-pressed="true">Stack 1</button>
+          <button class="p1" data-s="1" aria-pressed="false">Stack 2</button>
+          <button class="p2" data-s="2" aria-pressed="false">Stack 3</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="ms-val">Value to push</label>
+        <input type="number" id="ms-val" value="25" min="0" max="999">
+      </div>
+      <div class="btn-grid">
+        <button class="btn" id="ms-push">Push</button>
+        <button class="btn warn" id="ms-pop">Pop</button>
+        <button class="btn ghost" id="ms-peek">Peek</button>
+        <button class="btn ghost" id="ms-rand">Push random</button>
+        <button class="btn dark" id="ms-demo">Play demo</button>
+        <button class="btn ghost" id="ms-reset">Clear all</button>
+      </div>
+      <p class="hint">Tip: you can also click a stack below to select it.</p>
+    </aside>
+
+    <div class="card viz">
+      <div class="viz-head">
+        <h3>Multi-Stack: three stacks in one array</h3>
+        <p>The table is the real memory. The three towers are the same data, drawn as stacks.</p>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--s1)"></i>Stack 1</span>
+        <span><i style="background:var(--s2)"></i>Stack 2</span>
+        <span><i style="background:var(--s3)"></i>Stack 3</span>
+        <span><i style="background:#F3F4FB;border:2px dashed #CBD0EC"></i>Free box</span>
+        <span><i style="box-shadow:0 0 0 3px #FFA412;background:#fff"></i>Box being used</span>
+        <span><i style="box-shadow:0 0 0 3px var(--red);background:#fff"></i>Box being removed</span>
+      </div>
+      <div class="box">
+        <p class="sect">Shared memory (size n = 10)</p>
+        <div class="atable" id="ms-array" style="--cols:10"></div>
+      </div>
+      <div class="chips" id="ms-meta"></div>
+      <div class="towers" id="ms-towers"></div>
+    </div>
+
+    <aside class="card walk">
+      <div class="walk-head">
+        <h2>Step-by-step</h2>
+        <label class="switch"><input type="checkbox" id="ms-stepmode" checked><span class="track"></span><span>Pause each step</span></label>
+      </div>
+      <button class="btn next" id="ms-next" disabled>Next step ▶</button>
+      <p class="step-hint" id="ms-hint"></p>
+      <div class="speed"><span>Auto speed</span><input type="range" id="ms-speed" min="200" max="1600" step="100" value="800" aria-label="Auto-play delay"><span>slow</span></div>
+      <div class="op-title" id="ms-op">Choose an operation to begin.</div>
+      <ol class="steplist" id="ms-steps"></ol>
+      <details class="history"><summary>Operation history</summary><div class="log" id="ms-log"></div></details>
+    </aside>
+  </div>
+
+  <article class="learn">
+    <div class="learn-intro">
+      <h2>Understanding the Multi-Stack</h2>
+      <p>How to keep several stacks inside one block of memory, explained from the very beginning.</p>
+    </div>
+
+    <div class="block">
+      <h3>1. First, what is a stack?</h3>
+      <p>A <b>stack</b> is a collection where items are added and removed from <b>only one end</b>, called the <b>top</b>. Whatever you put in last comes out first. This rule is called <b>LIFO: Last In, First Out</b>.</p>
+      <div class="analogy">
+        <div class="emoji" aria-hidden="true">🍽️</div>
+        <p>A pile of plates in a canteen. You place a clean plate on top, and the next person takes the plate from the top. Nobody pulls a plate from the middle.</p>
+      </div>
+      <p>A stack has four basic operations:</p>
+      <ul>
+        <li><b>push(x)</b> puts x on the top.</li>
+        <li><b>pop()</b> removes the top item and gives it back.</li>
+        <li><b>peek()</b> (also called top) only looks at the top item without removing it.</li>
+        <li><b>isEmpty()</b> tells you whether there is anything in the stack.</li>
+      </ul>
+      <p>Two errors can happen. <b>Overflow</b> means you tried to push but there is no space left. <b>Underflow</b> means you tried to pop from an empty stack.</p>
+    </div>
+
+    <div class="block">
+      <h3>2. Why would we need more than one stack in one array?</h3>
+      <p>Many programs need several stacks at the same time. If we give each stack its own fixed array, memory is often wasted: one stack fills up and overflows while the others are almost empty.</p>
+      <p><b>Example:</b> suppose three stacks each might need up to 10 boxes, but together they never hold more than 10 items at once. Three separate arrays would cost 30 boxes. A multi-stack lets all three share just 10 boxes, and it only overflows when the <b>whole</b> array is full.</p>
+      <div class="analogy">
+        <div class="emoji" aria-hidden="true">🗄️</div>
+        <p>One cupboard with 10 shelves shared by three roommates. Anyone can use any empty shelf. Each roommate remembers which shelf holds their newest item, and each shelf has a sticky note saying where that person's previous item is.</p>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>3. Three ways to build a multi-stack</h3>
+      <div class="three-col">
+        <div class="mcard" style="--c:var(--s3)">
+          <b>Method 1: Fixed split</b>
+          <p>Cut the array into k equal parts. Stack i uses boxes <code>i·(n/k)</code> to <code>(i+1)·(n/k) − 1</code>.</p>
+          <p><b>Good:</b> very simple.<br><b>Bad:</b> a stack can overflow while other parts are empty.</p>
+        </div>
+        <div class="mcard" style="--c:var(--s2)">
+          <b>Method 2: Two stacks from both ends</b>
+          <p>Stack 1 starts at the left (<code>top1 = −1</code>) and grows right. Stack 2 starts at the right (<code>top2 = n</code>) and grows left.</p>
+          <p><b>Overflow</b> only when <code>top1 + 1 == top2</code>, meaning the array is truly full.</p>
+        </div>
+        <div class="mcard" style="--c:var(--s1)">
+          <b>Method 3: k stacks with a free list</b>
+          <p>Any stack may use any free box. Extra arrays <code>top[]</code> and <code>next[]</code> link boxes together. <b>This is what the visual above shows.</b></p>
+          <p><b>Good:</b> no wasted space, works for any k.</p>
+        </div>
+      </div>
+      <h4>Picture of Method 2 (array of 8)</h4>
+      <div class="mini" aria-label="Two stacks growing towards each other">
+        <span class="a">S1</span><span class="a">S1</span><span class="a">S1 top</span><span class="e">free</span><span class="e">free</span><span class="b">S2 top</span><span class="b">S2</span><span class="b">S2</span>
+      </div>
+      <p>Stack 1 grows to the right, Stack 2 grows to the left. They meet in the middle only when every box is used.</p>
+    </div>
+
+    <div class="block">
+      <h3>4. How Method 3 works</h3>
+      <p>We keep four things:</p>
+      <ul>
+        <li><code>arr[i]</code>: the value stored in box i.</li>
+        <li><code>top[s]</code>: which box holds the top of stack s (−1 means empty).</li>
+        <li><code>next[i]</code>: for a used box, the box <b>below</b> it in the same stack. For a free box, the <b>next free</b> box.</li>
+        <li><code>freeTop</code>: the first free box (−1 means the array is full).</li>
+      </ul>
+      <p>So the free boxes form their own little chain, like a fourth hidden stack. Pushing takes a box from the free chain; popping gives a box back.</p>
+      <div class="two-col">
+        <div>
+          <p><b>Push(value) onto stack s</b></p>
+          <ol class="steps">
+            <li><b>Check for overflow</b>If <code>freeTop == -1</code>, stop: no box is free.</li>
+            <li><b>Take the first free box</b><code>i = freeTop</code></li>
+            <li><b>Update the free chain</b><code>freeTop = next[i]</code></li>
+            <li><b>Link to the old top</b><code>next[i] = top[s]</code></li>
+            <li><b>Make it the new top</b><code>top[s] = i; arr[i] = value;</code></li>
+          </ol>
+        </div>
+        <div>
+          <p><b>Pop() from stack s</b></p>
+          <ol class="steps">
+            <li><b>Check for underflow</b>If <code>top[s] == -1</code>, stop: the stack is empty.</li>
+            <li><b>Find the top box</b><code>i = top[s]</code></li>
+            <li><b>Move the top down</b><code>top[s] = next[i]</code></li>
+            <li><b>Return the box to the free chain</b><code>next[i] = freeTop; freeTop = i;</code></li>
+            <li><b>Give back the value</b><code>return arr[i];</code></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>5. Worked example (10 boxes, 3 stacks)</h3>
+      <p>This is exactly what <b>Play demo</b> does. Stacks are numbered 1 to 3 here; in the C++ code they are 0 to 2.</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Operation</th><th>Box used</th><th>top[S1, S2, S3]</th><th>freeTop</th></tr></thead>
+        <tbody>
+          <tr><td>Start</td><td>none</td><td>-1, -1, -1</td><td>0</td></tr>
+          <tr><td>Push 15 to S1</td><td>0</td><td>0, -1, -1</td><td>1</td></tr>
+          <tr><td>Push 45 to S1</td><td>1</td><td>1, -1, -1</td><td>2</td></tr>
+          <tr><td>Push 17 to S2</td><td>2</td><td>1, 2, -1</td><td>3</td></tr>
+          <tr><td>Push 49 to S2</td><td>3</td><td>1, 3, -1</td><td>4</td></tr>
+          <tr><td>Push 39 to S2</td><td>4</td><td>1, 4, -1</td><td>5</td></tr>
+          <tr><td>Push 11 to S3</td><td>5</td><td>1, 4, 5</td><td>6</td></tr>
+          <tr><td>Push 9 to S3</td><td>6</td><td>1, 4, 6</td><td>7</td></tr>
+          <tr><td>Pop S3 (returns 9)</td><td>6 freed</td><td>1, 4, 5</td><td>6</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="block">
+      <h3>6. Where multi-stacks are used in computer science</h3>
+      <div class="apps">
+        <div class="app" style="--c:var(--s1)"><div class="ic">🧵</div><b>Threads in one program</b><span>Every thread needs its own call stack to remember which functions it is inside. The operating system places these stacks side by side in the same process memory.</span></div>
+        <div class="app" style="--c:var(--s2)"><div class="ic">🧮</div><b>Expression evaluation</b><span>Compilers and calculators evaluate <code>3 + 4 * 2</code> using two stacks at once: one for numbers and one for operators (Dijkstra's shunting-yard algorithm).</span></div>
+        <div class="app" style="--c:var(--s3)"><div class="ic">↩️</div><b>Undo and redo</b><span>Text editors keep an undo stack and a redo stack. Two stacks in one buffer keeps memory use fixed.</span></div>
+        <div class="app" style="--c:var(--violet)"><div class="ic">🎮</div><b>Game engine memory</b><span>Many engines use a "double-ended stack allocator": level data grows from one end of a memory block and temporary per-frame data from the other.</span></div>
+        <div class="app" style="--c:var(--teal)"><div class="ic">🌐</div><b>Browser back and forward</b><span>Visited pages go on a back stack; pressing Back moves a page to the forward stack.</span></div>
+        <div class="app" style="--c:var(--indigo)"><div class="ic">📟</div><b>Embedded systems</b><span>Microcontrollers have only a few kilobytes of RAM, so several task stacks often share one small region.</span></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>7. Time and space cost</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Operation</th><th>Time</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>push(s, x)</td><td class="big-o">O(1)</td><td>Only a few pointer updates, no loops.</td></tr>
+          <tr><td>pop(s)</td><td class="big-o">O(1)</td><td>Only a few pointer updates, no loops.</td></tr>
+          <tr><td>peek(s)</td><td class="big-o">O(1)</td><td>Read <code>arr[top[s]]</code> directly.</td></tr>
+          <tr><td>Extra space</td><td class="big-o">O(n + k)</td><td>The <code>next[]</code> array (n) and the <code>top[]</code> array (k).</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="block">
+      <h3>8. C++ programs</h3>
+      <p><b>Program A:</b> k stacks in one array (Method 3, the one in the visual).</p>
+      <div class="code-wrap">
+        <div class="code-bar"><span class="dots"><i></i><i></i><i></i></span><span>multistack.cpp</span><button class="copy" data-code="code-ms">Copy</button></div>
+        <pre><code id="pre-ms"></code></pre>
+      </div>
+      <div class="output">Popped from stack 3: 9
+Popped from stack 2: 39
+Popped from stack 1: 45
+Top of stack 2 now: 49</div>
+      <p style="margin-top:18px"><b>Program B:</b> two stacks in one array (Method 2).</p>
+      <div class="code-wrap">
+        <div class="code-bar"><span class="dots"><i></i><i></i><i></i></span><span>twostacks.cpp</span><button class="copy" data-code="code-ms2">Copy</button></div>
+        <pre><code id="pre-ms2"></code></pre>
+      </div>
+      <div class="output">Overflow
+pop1: 3
+pop2: 7</div>
+    </div>
+
+    <div class="block quiz">
+      <h3>9. Quick check</h3>
+      <details><summary>In Method 3, what does freeTop = -1 mean?</summary><p>Every box is in use, so any push causes overflow.</p></details>
+      <details><summary>After popping, why do we set next[i] = freeTop?</summary><p>The freed box is added to the front of the free chain, so the next push can reuse it straight away.</p></details>
+      <details><summary>Why is Method 2 better than a fixed split for two stacks?</summary><p>Either stack can grow as long as there is any free box. Overflow happens only when the whole array is full.</p></details>
+    </div>
+  </article>
+</section>
+
+<!-- ======================================================= -->
+<!-- PRIORITY QUEUE                                           -->
+<!-- ======================================================= -->
+<section class="panel" id="tab-pq" role="tabpanel" hidden>
+  <div class="stage">
+    <aside class="card controls">
+      <h2>Operations</h2>
+      <div class="field">
+        <span class="lbl">Heap type</span>
+        <div class="seg" id="pq-mode">
+          <button data-m="max" aria-pressed="true">Max-heap</button>
+          <button data-m="min" aria-pressed="false">Min-heap</button>
+        </div>
+      </div>
+      <p class="mode-note" id="pq-modehint"></p>
+      <div class="field">
+        <label for="pq-val">Value (priority)</label>
+        <input type="number" id="pq-val" value="42" min="0" max="999">
+      </div>
+      <div class="btn-grid">
+        <button class="btn" id="pq-push">Insert</button>
+        <button class="btn warn" id="pq-pop">Extract top</button>
+        <button class="btn ghost" id="pq-peek">Peek</button>
+        <button class="btn ghost" id="pq-rand">Insert random</button>
+        <button class="btn dark" id="pq-demo">Play demo</button>
+        <button class="btn ghost" id="pq-reset">Clear all</button>
+      </div>
+      <p class="hint">The demo uses the heap type you selected above.</p>
+    </aside>
+
+    <div class="card viz">
+      <div class="viz-head">
+        <h3 id="pq-title">Priority queue as a max-heap</h3>
+        <p>The tree and the array below are the same data. The tree is only a picture of the array.</p>
+      </div>
+      <div class="legend">
+        <span><i style="background:#7C3AED"></i>Normal item</span>
+        <span><i style="background:#FFA412"></i>Being compared</span>
+        <span><i style="background:var(--s1)"></i>Moving</span>
+        <span><i style="background:var(--green)"></i>Settled</span>
+        <span><i style="background:var(--red)"></i>Removed</span>
+      </div>
+      <div class="pq-tree" id="pq-tree"></div>
+      <div class="box">
+        <p class="sect">Heap array</p>
+        <div class="atable" id="pq-array"></div>
+        <p class="formula">For box i: parent = (i − 1) / 2, left child = 2i + 1, right child = 2i + 2</p>
+      </div>
+    </div>
+
+    <aside class="card walk">
+      <div class="walk-head">
+        <h2>Step-by-step</h2>
+        <label class="switch"><input type="checkbox" id="pq-stepmode" checked><span class="track"></span><span>Pause each step</span></label>
+      </div>
+      <button class="btn next" id="pq-next" disabled>Next step ▶</button>
+      <p class="step-hint" id="pq-hint"></p>
+      <div class="speed"><span>Auto speed</span><input type="range" id="pq-speed" min="200" max="1600" step="100" value="800" aria-label="Auto-play delay"><span>slow</span></div>
+      <div class="op-title" id="pq-op">Choose an operation to begin.</div>
+      <ol class="steplist" id="pq-steps"></ol>
+      <details class="history"><summary>Operation history</summary><div class="log" id="pq-log"></div></details>
+    </aside>
+  </div>
+
+  <article class="learn">
+    <div class="learn-intro">
+      <h2>Understanding the Priority Queue</h2>
+      <p>A queue where the most important item is always served first, no matter when it arrived.</p>
+    </div>
+
+    <div class="block">
+      <h3>1. What is a priority queue?</h3>
+      <p>In a normal <b>queue</b>, people are served in the order they arrive: first come, first served (FIFO). In a <b>priority queue</b>, every item carries a number called its <b>priority</b>, and the item with the <b>best priority</b> is always served next.</p>
+      <div class="analogy">
+        <div class="emoji" aria-hidden="true">🏥</div>
+        <p>A hospital emergency room. A patient with a sprained ankle who arrived an hour ago will wait if someone with a heart attack arrives now. Seriousness decides the order, not arrival time.</p>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th></th><th>Normal queue</th><th>Priority queue</th></tr></thead>
+        <tbody>
+          <tr><td>Who leaves first?</td><td>The oldest item</td><td>The item with the best priority</td></tr>
+          <tr><td>Add an item</td><td>enqueue at the rear</td><td>insert (it finds its own place)</td></tr>
+          <tr><td>Remove an item</td><td>dequeue from the front</td><td>extract the top</td></tr>
+          <tr><td>Example order for 30, 10, 50</td><td>30, 10, 50</td><td>50, 30, 10 (max) or 10, 30, 50 (min)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="block">
+      <h3>2. Max-heap and min-heap</h3>
+      <p>"Best priority" can mean biggest or smallest, depending on the problem. Use the <b>Heap type</b> switch in the visual to try both.</p>
+      <div class="two-col">
+        <div class="mcard" style="--c:var(--violet)">
+          <b>Max-heap</b>
+          <p>Every parent is <b>greater than or equal to</b> its children, so the <b>largest</b> value sits at the root.</p>
+          <p>Use it when a bigger number is more important, such as a priority level 1 to 10 where 10 is most urgent.</p>
+        </div>
+        <div class="mcard" style="--c:var(--s2)">
+          <b>Min-heap</b>
+          <p>Every parent is <b>less than or equal to</b> its children, so the <b>smallest</b> value sits at the root.</p>
+          <p>Use it when a smaller number is more important, such as the shortest distance or the earliest time.</p>
+        </div>
+      </div>
+      <p style="margin-top:12px">The code for both is identical except for one comparison: <code>a &gt; b</code> for a max-heap and <code>a &lt; b</code> for a min-heap.</p>
+    </div>
+
+    <div class="block">
+      <h3>3. What is a heap, and why store it in an array?</h3>
+      <p>A <b>binary heap</b> is a binary tree with two rules:</p>
+      <ul>
+        <li><b>Shape rule:</b> it is a <i>complete</i> tree. Every level is full except maybe the last, which fills from left to right. No gaps.</li>
+        <li><b>Order rule:</b> every parent is better than (or equal to) its children.</li>
+      </ul>
+      <p>Because there are no gaps, we can store the tree in a plain array, level by level. No pointers are needed. For the item in box <code>i</code>:</p>
+      <ul>
+        <li>its parent is in box <code>(i − 1) / 2</code> (integer division),</li>
+        <li>its left child is in box <code>2i + 1</code>,</li>
+        <li>its right child is in box <code>2i + 2</code>.</li>
+      </ul>
+      <p><b>Example:</b> in the array [60, 50, 40, 10, 20, 30], box 1 holds 50. Its parent is box (1 − 1) / 2 = 0 (holds 60), and its children are boxes 3 and 4 (hold 10 and 20).</p>
+      <p>A plain list would need O(n) time to find the best item each time. A heap keeps it at the root, and the tree height is only about log₂ n, so both insert and extract take <b>O(log n)</b>. With 1,000,000 items that is only about 20 steps.</p>
+    </div>
+
+    <div class="block">
+      <h3>4. Insert and extract, step by step</h3>
+      <div class="two-col">
+        <div>
+          <p><b>Insert(x): "bubble up"</b></p>
+          <ol class="steps">
+            <li><b>Add at the end</b>Put x in the next empty box so the shape rule holds.</li>
+            <li><b>Compare with the parent</b>Parent is at <code>(i − 1) / 2</code>.</li>
+            <li><b>Swap if x is better</b>Max-heap: x bigger. Min-heap: x smaller.</li>
+            <li><b>Repeat</b>Keep going up until the parent is better or x reaches the root.</li>
+          </ol>
+        </div>
+        <div>
+          <p><b>Extract(): "sink down"</b></p>
+          <ol class="steps">
+            <li><b>Save the root</b>This is the answer we return.</li>
+            <li><b>Move the last item to the root</b>Then delete the last box.</li>
+            <li><b>Compare with both children</b>Find the better child.</li>
+            <li><b>Swap and repeat</b>Swap down while a child is better, then stop.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>5. Worked examples: insert 30, 10, 50, 20, 60, 40, then extract once</h3>
+      <div class="two-col">
+        <div>
+          <h4>Max-heap</h4>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Step</th><th>Array afterwards</th></tr></thead>
+            <tbody>
+              <tr><td>Insert 30</td><td>[30]</td></tr>
+              <tr><td>Insert 10</td><td>[30, 10]</td></tr>
+              <tr><td>Insert 50 (swap with 30)</td><td>[50, 10, 30]</td></tr>
+              <tr><td>Insert 20 (swap with 10)</td><td>[50, 20, 30, 10]</td></tr>
+              <tr><td>Insert 60 (swap twice)</td><td>[60, 50, 30, 10, 20]</td></tr>
+              <tr><td>Insert 40 (swap with 30)</td><td>[60, 50, 40, 10, 20, 30]</td></tr>
+              <tr><td>Extract → 60</td><td>[50, 30, 40, 10, 20]</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div>
+          <h4>Min-heap</h4>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Step</th><th>Array afterwards</th></tr></thead>
+            <tbody>
+              <tr><td>Insert 30</td><td>[30]</td></tr>
+              <tr><td>Insert 10 (swap with 30)</td><td>[10, 30]</td></tr>
+              <tr><td>Insert 50</td><td>[10, 30, 50]</td></tr>
+              <tr><td>Insert 20 (swap with 30)</td><td>[10, 20, 50, 30]</td></tr>
+              <tr><td>Insert 60</td><td>[10, 20, 50, 30, 60]</td></tr>
+              <tr><td>Insert 40 (swap with 50)</td><td>[10, 20, 40, 30, 60, 50]</td></tr>
+              <tr><td>Extract → 10</td><td>[20, 30, 40, 50, 60]</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>6. Where priority queues are used in computer science</h3>
+      <div class="apps">
+        <div class="app" style="--c:var(--violet)"><div class="ic">🗺️</div><b>Shortest paths and routing</b><span>Dijkstra's algorithm uses a min-heap to always expand the closest unvisited place. Network routing protocols such as OSPF run Dijkstra's algorithm to build routing tables.</span></div>
+        <div class="app" style="--c:var(--s1)"><div class="ic">💻</div><b>Operating system scheduling</b><span>The scheduler must repeatedly choose the most urgent ready task. Priority-based schedulers keep tasks in priority-ordered structures such as heaps.</span></div>
+        <div class="app" style="--c:var(--s2)"><div class="ic">⏱️</div><b>Timers in event loops</b><span>libuv, the event loop behind Node.js, keeps timers in a min-heap so the timer that expires soonest is always at the top.</span></div>
+        <div class="app" style="--c:var(--s3)"><div class="ic">📦</div><b>Data compression</b><span>Huffman coding, used inside ZIP (DEFLATE) and JPEG, repeatedly takes the two least frequent symbols from a min-heap and joins them.</span></div>
+        <div class="app" style="--c:var(--teal)"><div class="ic">🎮</div><b>Game AI pathfinding</b><span>A* search uses a priority queue ordered by "distance so far + estimated distance left" to move characters around obstacles.</span></div>
+        <div class="app" style="--c:var(--indigo)"><div class="ic">📊</div><b>Top-K and k-way merge</b><span>Finding the 10 most-viewed videos, or merging many sorted files in a database's external sort, both use a small heap.</span></div>
+        <div class="app" style="--c:var(--green)"><div class="ic">🧪</div><b>Event-driven simulation</b><span>Simulators store future events in a min-heap by time, then always process the earliest event next.</span></div>
+        <div class="app" style="--c:var(--red)"><div class="ic">🧰</div><b>Built into languages</b><span>C++ <code>std::priority_queue</code>, Java <code>PriorityQueue</code> and Python <code>heapq</code> are all binary heaps.</span></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>7. Time cost compared</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Implementation</th><th>Insert</th><th>Peek top</th><th>Extract top</th></tr></thead>
+        <tbody>
+          <tr><td>Unsorted array</td><td class="big-o">O(1)</td><td>O(n)</td><td>O(n)</td></tr>
+          <tr><td>Sorted array</td><td>O(n)</td><td class="big-o">O(1)</td><td class="big-o">O(1)</td></tr>
+          <tr><td><b>Binary heap</b></td><td class="big-o">O(log n)</td><td class="big-o">O(1)</td><td class="big-o">O(log n)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="block">
+      <h3>8. C++ program: one heap class for both max and min</h3>
+      <div class="code-wrap">
+        <div class="code-bar"><span class="dots"><i></i><i></i><i></i></span><span>priority_queue.cpp</span><button class="copy" data-code="code-pq">Copy</button></div>
+        <pre><code id="pre-pq"></code></pre>
+      </div>
+      <div class="output">Max-heap order: 60 50 40 30 20 10
+Min-heap order: 10 20 30 40 50 60
+STL max top: 60, STL min top: 10</div>
+      <p class="note">In real projects, use <code>std::priority_queue</code> from <code>&lt;queue&gt;</code>. It is a max-heap by default; add <code>greater&lt;int&gt;</code> to make it a min-heap.</p>
+    </div>
+
+    <div class="block quiz">
+      <h3>9. Quick check</h3>
+      <details><summary>Box 5 of a heap: where is its parent?</summary><p>(5 − 1) / 2 = 2, so box 2.</p></details>
+      <details><summary>Why do we move the last item to the root when extracting?</summary><p>It keeps the tree complete with no gap. Then we only need to fix the order by sinking it down.</p></details>
+      <details><summary>Dijkstra's algorithm wants the closest node next. Max-heap or min-heap?</summary><p>Min-heap, because the smallest distance must come out first.</p></details>
+    </div>
+  </article>
+</section>
+
+<!-- ======================================================= -->
+<!-- DEQUE                                                    -->
+<!-- ======================================================= -->
+<section class="panel" id="tab-dq" role="tabpanel" hidden>
+  <div class="stage">
+    <aside class="card controls">
+      <h2>Operations</h2>
+      <p class="hint">Add or remove at either end. Capacity is 8 boxes.</p>
+      <div class="field">
+        <label for="dq-val">Value to push</label>
+        <input type="number" id="dq-val" value="7" min="0" max="999">
+      </div>
+      <div class="btn-grid">
+        <button class="btn" style="background:var(--s1)" id="dq-pf">Push front</button>
+        <button class="btn" style="background:var(--indigo)" id="dq-pb">Push back</button>
+        <button class="btn warn" id="dq-of">Pop front</button>
+        <button class="btn warn" id="dq-ob">Pop back</button>
+        <button class="btn ghost" id="dq-peek">Peek ends</button>
+        <button class="btn ghost" id="dq-rand">Random push</button>
+        <button class="btn dark" id="dq-demo">Play demo</button>
+        <button class="btn ghost" id="dq-reset">Clear all</button>
+      </div>
+    </aside>
+
+    <div class="card viz">
+      <div class="viz-head">
+        <h3>Deque on a circular array</h3>
+        <p>Top: the deque as you use it. Bottom: where each item really sits in memory.</p>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--s1)"></i>Front item</span>
+        <span><i style="background:var(--indigo)"></i>Rear item</span>
+        <span><i style="background:var(--teal)"></i>Other items</span>
+        <span><i style="background:#FFF4DE;border:2px dashed #FFA412"></i>Where the new item goes</span>
+        <span><i style="box-shadow:0 0 0 3px var(--red);background:#fff"></i>Being removed</span>
+      </div>
+      <div class="dq-stack">
+        <div class="box">
+          <p class="sect">1. Logical view: the deque from front to rear</p>
+          <div class="lane">
+            <div class="endcap front"><b>FRONT</b><span>push / pop</span></div>
+            <div class="cars" id="dq-cars"></div>
+            <div class="endcap rear"><b>REAR</b><span>push / pop</span></div>
+          </div>
+        </div>
+        <div class="box">
+          <p class="sect">2. Memory view: circular array arr[0..7]</p>
+          <div class="atable" id="dq-array" style="--cols:8"></div>
+          <div class="wrapline" aria-hidden="true"></div>
+          <p class="wrapnote">After box 7 comes box 0 again (wrap-around using %).</p>
+        </div>
+        <div class="chips" id="dq-meta"></div>
+      </div>
+    </div>
+
+    <aside class="card walk">
+      <div class="walk-head">
+        <h2>Step-by-step</h2>
+        <label class="switch"><input type="checkbox" id="dq-stepmode" checked><span class="track"></span><span>Pause each step</span></label>
+      </div>
+      <button class="btn next" id="dq-next" disabled>Next step ▶</button>
+      <p class="step-hint" id="dq-hint"></p>
+      <div class="speed"><span>Auto speed</span><input type="range" id="dq-speed" min="200" max="1600" step="100" value="800" aria-label="Auto-play delay"><span>slow</span></div>
+      <div class="op-title" id="dq-op">Choose an operation to begin.</div>
+      <ol class="steplist" id="dq-steps"></ol>
+      <details class="history"><summary>Operation history</summary><div class="log" id="dq-log"></div></details>
+    </aside>
+  </div>
+
+  <article class="learn">
+    <div class="learn-intro">
+      <h2>Understanding the Deque</h2>
+      <p>Deque (said "deck") is short for <b>double-ended queue</b>: a line you can join or leave from both ends.</p>
+    </div>
+
+    <div class="block">
+      <h3>1. What is a deque?</h3>
+      <p>A <b>deque</b> allows <b>insertion and deletion at both the front and the rear</b>, but never in the middle. It is the most flexible of the simple linear structures.</p>
+      <div class="analogy">
+        <div class="emoji" aria-hidden="true">🚆</div>
+        <p>A train where coaches can be attached or detached at the engine end and at the tail end. You never pull a coach out of the middle.</p>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Operation</th><th>Meaning</th><th>C++ std::deque</th></tr></thead>
+        <tbody>
+          <tr><td>pushFront(x)</td><td>Add x before the first item</td><td><code>push_front(x)</code></td></tr>
+          <tr><td>pushBack(x)</td><td>Add x after the last item</td><td><code>push_back(x)</code></td></tr>
+          <tr><td>popFront()</td><td>Remove the first item</td><td><code>pop_front()</code></td></tr>
+          <tr><td>popBack()</td><td>Remove the last item</td><td><code>pop_back()</code></td></tr>
+          <tr><td>getFront() / getBack()</td><td>Look at an end without removing</td><td><code>front()</code> / <code>back()</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="block">
+      <h3>2. One structure, many behaviours</h3>
+      <p>A deque can act like the other structures if you limit which ends you use:</p>
+      <div class="three-col">
+        <div class="mcard" style="--c:var(--s1)"><b>As a stack</b><p>Use only one end, for example pushBack and popBack. Last in, first out.</p></div>
+        <div class="mcard" style="--c:var(--indigo)"><b>As a queue</b><p>pushBack to join, popFront to leave. First in, first out.</p></div>
+        <div class="mcard" style="--c:var(--teal)"><b>Restricted deques</b><p><b>Input-restricted:</b> insert at one end only, delete at both. <b>Output-restricted:</b> delete at one end only, insert at both.</p></div>
+      </div>
+      <p style="margin-top:12px">This is why C++ uses <code>std::deque</code> as the default container underneath both <code>std::stack</code> and <code>std::queue</code>.</p>
+    </div>
+
+    <div class="block">
+      <h3>3. Why a circular array?</h3>
+      <p>In a plain array, pushing at the front would mean shifting every item one place right, which costs O(n). A <b>circular array</b> avoids this by imagining that the last box is joined to the first box, like a clock face.</p>
+      <p>We store just two numbers: <code>front</code> (the box of the first item) and <code>size</code> (how many items). Everything else is calculated with the <b>modulo operator %</b>, which gives the remainder after division and makes numbers wrap around:</p>
+      <ul>
+        <li>Rear item is at <code>(front + size − 1) % cap</code>.</li>
+        <li>Next free box after the rear is <code>(front + size) % cap</code>.</li>
+        <li>One step left of front is <code>(front − 1 + cap) % cap</code>. We add cap so the result never goes negative.</li>
+      </ul>
+      <p><b>Example with cap = 8:</b> if front = 0 and we push at the front, the new front is (0 − 1 + 8) % 8 = 7. The item goes into the <b>last</b> box, yet it is logically the <b>first</b> item. Try it in the visual and watch the "front" label jump to box 7.</p>
+    </div>
+
+    <div class="block">
+      <h3>4. The four operations, step by step</h3>
+      <ol class="steps">
+        <li><b>Push front(x)</b>If <code>size == cap</code>, overflow. Otherwise move front one step left: <code>front = (front − 1 + cap) % cap</code>, store <code>arr[front] = x</code>, and increase <code>size</code>.</li>
+        <li><b>Push back(x)</b>If <code>size == cap</code>, overflow. Otherwise the new box is <code>(front + size) % cap</code>. Store x there and increase <code>size</code>.</li>
+        <li><b>Pop front()</b>If <code>size == 0</code>, underflow. Otherwise read <code>arr[front]</code>, move <code>front = (front + 1) % cap</code>, and decrease <code>size</code>.</li>
+        <li><b>Pop back()</b>If <code>size == 0</code>, underflow. Otherwise the last item is at <code>(front + size − 1) % cap</code>. Read it and decrease <code>size</code>. front does not move.</li>
+      </ol>
+    </div>
+
+    <div class="block">
+      <h3>5. Worked example (capacity 5)</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Operation</th><th>front</th><th>size</th><th>Deque (front to rear)</th></tr></thead>
+        <tbody>
+          <tr><td>Start</td><td>0</td><td>0</td><td>empty</td></tr>
+          <tr><td>Push back 10</td><td>0</td><td>1</td><td>10</td></tr>
+          <tr><td>Push back 20</td><td>0</td><td>2</td><td>10, 20</td></tr>
+          <tr><td>Push front 5</td><td>4 (wrapped)</td><td>3</td><td>5, 10, 20</td></tr>
+          <tr><td>Push front 1</td><td>3</td><td>4</td><td>1, 5, 10, 20</td></tr>
+          <tr><td>Pop front (returns 1)</td><td>4</td><td>3</td><td>5, 10, 20</td></tr>
+          <tr><td>Pop back (returns 20)</td><td>4</td><td>2</td><td>5, 10</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="block">
+      <h3>6. Where deques are used in computer science</h3>
+      <div class="apps">
+        <div class="app" style="--c:var(--teal)"><div class="ic">🪟</div><b>Sliding window maximum</b><span>To find the maximum of every window of k numbers (for example, peak CPU load in each 5-minute window), a deque holds useful candidates; old ones leave the front, smaller ones leave the back. Total time O(n).</span></div>
+        <div class="app" style="--c:var(--s1)"><div class="ic">🧑‍🤝‍🧑</div><b>Work-stealing schedulers</b><span>In Java's ForkJoinPool and Intel TBB, each worker thread has its own deque of tasks. It works from one end, and idle threads "steal" from the other end.</span></div>
+        <div class="app" style="--c:var(--s2)"><div class="ic">📝</div><b>Limited undo history</b><span>New actions are pushed at one end. When the history is full, the oldest action is dropped from the other end.</span></div>
+        <div class="app" style="--c:var(--s3)"><div class="ic">🌍</div><b>0-1 BFS</b><span>For graphs whose edges cost 0 or 1, cost-0 neighbours go to the front and cost-1 neighbours to the back. This finds shortest paths faster than Dijkstra.</span></div>
+        <div class="app" style="--c:var(--indigo)"><div class="ic">🐍</div><b>BFS queues in Python</b><span><code>collections.deque</code> is the standard queue for breadth-first search because both ends are O(1).</span></div>
+        <div class="app" style="--c:var(--violet)"><div class="ic">↔️</div><b>Palindrome checking</b><span>Put the letters in a deque, then repeatedly compare and remove the front and back letters.</span></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>7. Time cost</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Operation</th><th>Circular array</th><th>Doubly linked list</th></tr></thead>
+        <tbody>
+          <tr><td>pushFront / pushBack</td><td class="big-o">O(1)</td><td class="big-o">O(1)</td></tr>
+          <tr><td>popFront / popBack</td><td class="big-o">O(1)</td><td class="big-o">O(1)</td></tr>
+          <tr><td>getFront / getBack</td><td class="big-o">O(1)</td><td class="big-o">O(1)</td></tr>
+          <tr><td>Access the i-th item</td><td class="big-o">O(1)</td><td>O(n)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="block">
+      <h3>8. C++ program: deque using a circular array</h3>
+      <div class="code-wrap">
+        <div class="code-bar"><span class="dots"><i></i><i></i><i></i></span><span>deque.cpp</span><button class="copy" data-code="code-dq">Copy</button></div>
+        <pre><code id="pre-dq"></code></pre>
+      </div>
+      <div class="output">Deque: 1 5 10 20
+Front: 1  Back: 20
+Popped front: 1
+Popped back: 20
+Deque: 5 10
+STL deque: 1 2 3</div>
+    </div>
+
+    <div class="block quiz">
+      <h3>9. Quick check</h3>
+      <details><summary>cap = 8, front = 6, size = 4. Where is the rear item?</summary><p>(6 + 4 − 1) % 8 = 9 % 8 = 1, so box 1.</p></details>
+      <details><summary>Why add cap in (front − 1 + cap) % cap?</summary><p>When front is 0, front − 1 would be −1. Adding cap keeps the number positive so % gives the right box (cap − 1).</p></details>
+      <details><summary>Which two operations turn a deque into a normal queue?</summary><p>pushBack to join and popFront to leave.</p></details>
+    </div>
+  </article>
+</section>
+
+<footer>Stacks &amp; Queues Lab. Every C++ program on this page compiles with <code>g++ -std=c++17</code>.</footer>
+
+<!-- ============== C++ sources (raw text) ============== -->
+<script type="text/plain" id="code-ms">#include <iostream>
+using namespace std;
+
+// k stacks sharing ONE array of size n
+class KStacks {
+    int *arr;      // stores the actual values
+    int *top;      // top[s]  = index of the top box of stack s
+    int *next;     // next[i] = box below i in the same stack, OR next free box
+    int n, k;
+    int freeTop;   // first free box
+
+public:
+    KStacks(int k, int n) : n(n), k(k) {
+        arr  = new int[n];
+        top  = new int[k];
+        next = new int[n];
+
+        for (int s = 0; s < k; s++) top[s] = -1;        // every stack starts empty
+        for (int i = 0; i < n - 1; i++) next[i] = i + 1; // chain all boxes as free
+        next[n - 1] = -1;
+        freeTop = 0;
+    }
+
+    ~KStacks() { delete[] arr; delete[] top; delete[] next; }
+
+    bool isFull()       { return freeTop == -1; }
+    bool isEmpty(int s) { return top[s] == -1; }
+
+    void push(int s, int value) {
+        if (isFull()) { cout << "Stack Overflow\n"; return; }
+        int i   = freeTop;   // 1. take a free box
+        freeTop = next[i];   // 2. move the free pointer forward
+        next[i] = top[s];    // 3. link new box to the old top
+        top[s]  = i;         // 4. new box becomes the top
+        arr[i]  = value;     // 5. store the value
+    }
+
+    int pop(int s) {
+        if (isEmpty(s)) { cout << "Stack Underflow\n"; return -1; }
+        int i   = top[s];    // 1. index of the top box
+        top[s]  = next[i];   // 2. top moves one down
+        next[i] = freeTop;   // 3. give the box back to the free list
+        freeTop = i;
+        return arr[i];       // 4. return the value
+    }
+
+    int peek(int s) { return isEmpty(s) ? -1 : arr[top[s]]; }
+};
+
+int main() {
+    KStacks ks(3, 10);       // 3 stacks, 10 shared boxes
+
+    ks.push(0, 15); ks.push(0, 45);                 // stack 1
+    ks.push(1, 17); ks.push(1, 49); ks.push(1, 39); // stack 2
+    ks.push(2, 11); ks.push(2, 9);                  // stack 3
+
+    cout << "Popped from stack 3: " << ks.pop(2) << "\n";
+    cout << "Popped from stack 2: " << ks.pop(1) << "\n";
+    cout << "Popped from stack 1: " << ks.pop(0) << "\n";
+    cout << "Top of stack 2 now: "  << ks.peek(1) << "\n";
+    return 0;
+}</script>
+
+<script type="text/plain" id="code-ms2">#include <iostream>
+using namespace std;
+
+// Two stacks in ONE array:
+// stack 1 grows from the left, stack 2 grows from the right
+class TwoStacks {
+    int *arr, n, top1, top2;
+
+public:
+    TwoStacks(int size) : n(size), top1(-1), top2(size) { arr = new int[size]; }
+    ~TwoStacks() { delete[] arr; }
+
+    void push1(int x) {
+        if (top1 + 1 == top2) { cout << "Overflow\n"; return; }  // no gap left
+        arr[++top1] = x;
+    }
+    void push2(int x) {
+        if (top1 + 1 == top2) { cout << "Overflow\n"; return; }
+        arr[--top2] = x;
+    }
+    int pop1() {
+        if (top1 == -1) { cout << "Underflow\n"; return -1; }
+        return arr[top1--];
+    }
+    int pop2() {
+        if (top2 == n) { cout << "Underflow\n"; return -1; }
+        return arr[top2++];
+    }
+};
+
+int main() {
+    TwoStacks ts(6);
+    ts.push1(1); ts.push1(2); ts.push1(3);   // left side:  1 2 3
+    ts.push2(9); ts.push2(8); ts.push2(7);   // right side: 7 8 9
+    ts.push1(4);                             // array full -> Overflow
+
+    cout << "pop1: " << ts.pop1() << "\n";   // 3
+    cout << "pop2: " << ts.pop2() << "\n";   // 7
+    return 0;
+}</script>
+
+<script type="text/plain" id="code-pq">#include <iostream>
+#include <vector>
+#include <queue>     // for the STL priority_queue
+using namespace std;
+
+// One class for both kinds of heap:
+//   isMin = false  ->  max-heap (largest value first)
+//   isMin = true   ->  min-heap (smallest value first)
+class Heap {
+    vector<int> h;
+    bool isMin;
+
+    // true if a should sit ABOVE b in the tree
+    bool better(int a, int b) { return isMin ? a < b : a > b; }
+
+    int parent(int i) { return (i - 1) / 2; }
+    int left(int i)   { return 2 * i + 1; }
+    int right(int i)  { return 2 * i + 2; }
+
+    // move item at i UP while it is better than its parent
+    void siftUp(int i) {
+        while (i > 0 && better(h[i], h[parent(i)])) {
+            swap(h[i], h[parent(i)]);
+            i = parent(i);
+        }
+    }
+
+    // move item at i DOWN while a child is better
+    void siftDown(int i) {
+        int n = h.size();
+        while (true) {
+            int best = i, l = left(i), r = right(i);
+            if (l < n && better(h[l], h[best])) best = l;
+            if (r < n && better(h[r], h[best])) best = r;
+            if (best == i) break;          // order rule restored
+            swap(h[i], h[best]);
+            i = best;
+        }
+    }
+
+public:
+    Heap(bool minHeap) : isMin(minHeap) {}
+
+    bool empty() { return h.empty(); }
+    int  top()   { return h[0]; }          // best item, always at the root
+
+    void push(int x) {
+        h.push_back(x);                    // 1. add at the end
+        siftUp(h.size() - 1);              // 2. bubble up
+    }
+
+    int pop() {
+        int root = h[0];                   // 1. save the answer
+        h[0] = h.back();                   // 2. last item goes to the root
+        h.pop_back();
+        if (!h.empty()) siftDown(0);       // 3. sink it down
+        return root;
+    }
+};
+
+int main() {
+    int tasks[] = {30, 10, 50, 20, 60, 40};
+
+    Heap maxPQ(false), minPQ(true);
+    for (int t : tasks) { maxPQ.push(t); minPQ.push(t); }
+
+    cout << "Max-heap order: ";
+    while (!maxPQ.empty()) cout << maxPQ.pop() << " ";
+    cout << "\nMin-heap order: ";
+    while (!minPQ.empty()) cout << minPQ.pop() << " ";
+    cout << "\n";
+
+    // Standard Library versions
+    priority_queue<int> stlMax;                              // max-heap
+    priority_queue<int, vector<int>, greater<int>> stlMin;   // min-heap
+    for (int t : tasks) { stlMax.push(t); stlMin.push(t); }
+    cout << "STL max top: " << stlMax.top() << ", STL min top: " << stlMin.top() << "\n";
+    return 0;
+}</script>
+
+<script type="text/plain" id="code-dq">#include <iostream>
+#include <deque>     // for the STL deque
+using namespace std;
+
+class Deque {
+    int *arr;
+    int cap;      // total boxes
+    int front;    // index of the first item
+    int size;     // number of items stored
+
+public:
+    Deque(int c) : cap(c), front(0), size(0) { arr = new int[c]; }
+    ~Deque() { delete[] arr; }
+
+    bool isEmpty() { return size == 0; }
+    bool isFull()  { return size == cap; }
+
+    void pushFront(int x) {
+        if (isFull()) { cout << "Deque Overflow\n"; return; }
+        front = (front - 1 + cap) % cap;   // step left, wrap around
+        arr[front] = x;
+        size++;
+    }
+
+    void pushBack(int x) {
+        if (isFull()) { cout << "Deque Overflow\n"; return; }
+        int rear = (front + size) % cap;   // first empty box after the rear
+        arr[rear] = x;
+        size++;
+    }
+
+    int popFront() {
+        if (isEmpty()) { cout << "Deque Underflow\n"; return -1; }
+        int x = arr[front];
+        front = (front + 1) % cap;         // step right, wrap around
+        size--;
+        return x;
+    }
+
+    int popBack() {
+        if (isEmpty()) { cout << "Deque Underflow\n"; return -1; }
+        int rear = (front + size - 1) % cap;
+        size--;
+        return arr[rear];
+    }
+
+    int getFront() { return isEmpty() ? -1 : arr[front]; }
+    int getBack()  { return isEmpty() ? -1 : arr[(front + size - 1) % cap]; }
+
+    void print() {
+        cout << "Deque: ";
+        for (int i = 0; i < size; i++) cout << arr[(front + i) % cap] << " ";
+        cout << "\n";
+    }
+};
+
+int main() {
+    Deque dq(5);
+    dq.pushBack(10);
+    dq.pushBack(20);
+    dq.pushFront(5);
+    dq.pushFront(1);
+    dq.print();                                          // 1 5 10 20
+    cout << "Front: " << dq.getFront() << "  Back: " << dq.getBack() << "\n";
+
+    cout << "Popped front: " << dq.popFront() << "\n";
+    cout << "Popped back: "  << dq.popBack()  << "\n";
+    dq.print();                                          // 5 10
+
+    // The ready-made version from the Standard Library
+    deque<int> d;
+    d.push_back(2); d.push_back(3); d.push_front(1);
+    cout << "STL deque: ";
+    for (int x : d) cout << x << " ";
+    cout << "\n";
+    return 0;
+}</script>
+
+<script>
+/* ================= Helpers ================= */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rand = () => Math.floor(Math.random() * 99) + 1;
+function readVal(id){ const v = parseInt($(id).value, 10); return Number.isFinite(v) ? v : rand(); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function log(p, html, kind = ''){
+  const el = $('#'+p+'-log'); const d = document.createElement('div');
+  if (kind) d.className = kind; d.innerHTML = html; el.prepend(d);
+  while (el.children.length > 40) el.lastChild.remove();
+}
+
+/* ================= Tabs ================= */
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'tab-' + t.dataset.tab);
+  window.scrollTo({top:0});
+}));
+$('#to-learn').addEventListener('click', e => {
+  e.preventDefault();
+  const learn = document.querySelector('.panel:not([hidden]) .learn');
+  if (learn) window.scrollTo({top: learn.getBoundingClientRect().top + window.scrollY - 70});
+});
+
+/* ================= Code highlighting + copy ================= */
+function highlight(src){
+  const re = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|(#\s*\w+)|\b(\d+)\b|\b(int|void|bool|class|public|private|return|while|if|else|for|true|false|new|delete|using|namespace|const|auto|break|struct)\b|\b(vector|priority_queue|deque|greater|cout|swap|std|main)\b/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(src)) !== null){
+    out += esc(src.slice(last, m.index));
+    const cls = m[1] ? 'tk-c' : (m[2]||m[3]) ? 'tk-s' : m[4] ? 'tk-p' : m[5] ? 'tk-n' : m[6] ? 'tk-k' : 'tk-t';
+    out += `<span class="${cls}">${esc(m[0])}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+['ms','ms2','pq','dq'].forEach(k => { $('#pre-'+k).innerHTML = highlight($('#code-'+k).textContent); });
+document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+  const text = $('#'+b.dataset.code).textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(_){} ta.remove(); }
+  b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1400);
+}));
+
+/* ======================================================
+   STEP-BY-STEP ENGINE (shared by all three tabs)
+   ====================================================== */
+const panels = {};
+function makeStepper(p){
+  const st = { p, on:true, resolve:null, n:0, busy:false };
+  $('#'+p+'-stepmode').addEventListener('change', e => { st.on = e.target.checked; if (!st.on) release(st); hint(st, !!st.resolve); });
+  $('#'+p+'-next').addEventListener('click', () => release(st));
+  panels[p] = st; hint(st, false); return st;
+}
+function release(st){ if (st.resolve){ const r = st.resolve; st.resolve = null; r(); } }
+function hint(st, waiting){
+  $('#'+st.p+'-hint').innerHTML = !st.on
+    ? 'Pausing is off: operations play by themselves at the speed below.'
+    : waiting ? 'Read the highlighted step, then press <b>Next step</b> or the N key.'
+              : 'Start any operation; it will stop after every step.';
+}
+const delay = st => +$('#'+st.p+'-speed').value;
+async function pause(st){
+  if (!st.on){ await sleep(delay(st)); return; }
+  const next = $('#'+st.p+'-next');
+  next.disabled = false; next.classList.add('waiting'); hint(st, true);
+  await new Promise(r => st.resolve = r);
+  next.disabled = true; next.classList.remove('waiting'); hint(st, false);
+}
+function startOp(st, title){ st.n = 0; $('#'+st.p+'-op').innerHTML = title; $('#'+st.p+'-steps').innerHTML = ''; }
+function addLi(st, badge, html, code, cls){
+  const list = $('#'+st.p+'-steps');
+  list.querySelectorAll('li.cur').forEach(li => li.classList.remove('cur'));
+  const li = document.createElement('li'); li.className = 'cur ' + cls;
+  li.innerHTML = `<span class="sn">${badge}</span><div>${html}${code ? `<br><code class="scode">${esc(code)}</code>` : ''}</div>`;
+  list.appendChild(li); list.scrollTop = list.scrollHeight;
+}
+function step(st, html, code, kind = ''){ st.n++; addLi(st, st.n, html, code, kind); }
+function note(st, title, html){ startOp(st, title); addLi(st, 'i', html, '', 'inote'); }
+function lock(st, on){ document.querySelectorAll(`#tab-${st.p} .controls button`).forEach(b => b.disabled = on); }
+async function guard(st, fn){
+  if (st.busy) return; st.busy = true; lock(st, true);
+  try { await fn(); } finally { st.busy = false; lock(st, false); }
+}
+document.addEventListener('keydown', e => {
+  if (!(e.key === 'n' || e.key === 'N' || e.key === 'ArrowRight')) return;
+  if (e.target.matches && e.target.matches('input[type=number], input[type=range]')) return;
+  const active = document.querySelector('.panel:not([hidden])');
+  const st = active && panels[active.id.replace('tab-','')];
+  if (st && st.resolve){ e.preventDefault(); release(st); }
+});
+
+/* ======================================================
+   MULTI-STACK  (k = 3 stacks, n = 10 shared boxes)
+   ====================================================== */
+const MS = { n:10, k:3, arr:[], top:[], next:[], owner:[], free:0, sel:0 };
+const msSt = makeStepper('ms');
+function msClear(){
+  MS.arr = Array(MS.n).fill(null); MS.owner = Array(MS.n).fill(-1);
+  MS.top = Array(MS.k).fill(-1);
+  MS.next = Array.from({length:MS.n}, (_, i) => i < MS.n - 1 ? i + 1 : -1);
+  MS.free = 0;
+}
+function msChain(s){ const out=[]; let i=MS.top[s]; while(i!==-1){ out.push(i); i=MS.next[i]; } return out; }
+function msFreeList(){ const out=[]; let i=MS.free; while(i!==-1){ out.push(i); i=MS.next[i]; } return out; }
+
+function msRender(hl = {}){
+  let ptr = '<div class="rl">pointers</div>', idx = '<div class="rl">index i</div>',
+      val = '<div class="rl">arr[i]</div>', nx = '<div class="rl">next[i]</div>';
+  for (let i = 0; i < MS.n; i++){
+    const o = MS.owner[i], on = hl.cell === i;
+    const tags = MS.top.map((t, s) => t === i ? `<span class="ptr p${s}">top S${s+1}</span>` : '').join('')
+               + (MS.free === i ? '<span class="ptr free">freeTop</span>' : '');
+    ptr += `<div class="pc">${tags}</div>`;
+    idx += `<div class="ic ${on ? 'hi' : ''}">${i}</div>`;
+    val += `<div class="cell ${o >= 0 ? 's'+o : 'freeslot'} ${on ? hl.cls : ''}">${MS.arr[i] === null ? 'free' : MS.arr[i]}</div>`;
+    nx  += `<div class="nc">${MS.next[i]}</div>`;
+  }
+  $('#ms-array').innerHTML = ptr + idx + val + nx;
+
+  const fl = msFreeList();
+  $('#ms-meta').innerHTML =
+    MS.top.map((t, s) => `<span class="chip c${s}">top[S${s+1}] = ${t}</span>`).join('') +
+    `<span class="chip">freeTop = ${MS.free}</span>` +
+    `<span class="chip">free chain: ${fl.length ? fl.join(' → ') : 'none (array full)'}</span>`;
+
+  const colors = ['var(--s1)','var(--s2)','var(--s3)'];
+  $('#ms-towers').innerHTML = [0,1,2].map(s => {
+    const chain = msChain(s);
+    const plates = chain.length
+      ? chain.slice().reverse().map(idx2 => { const isTop = idx2 === chain[0];
+          return `<div class="plate ${isTop ? 'is-top' : ''} ${hl.cell === idx2 ? hl.cls : ''}"><span class="v">${MS.arr[idx2]}</span><span class="at">${isTop ? 'top, ' : ''}box ${idx2}</span></div>`; })
+        .reverse().join('')
+      : '<div class="empty-note">empty</div>';
+    return `<div class="tower ${MS.sel === s ? 'sel' : ''}" data-s="${s}" style="--tc:${colors[s]}">
+      <h4>Stack ${s+1} <small>${chain.length} item${chain.length === 1 ? '' : 's'}</small></h4>
+      <div class="well">${plates}</div></div>`;
+  }).join('');
+  document.querySelectorAll('.tower').forEach(t => t.addEventListener('click', () => { if (!msSt.busy) msSelect(+t.dataset.s); }));
+}
+function msSelect(s){
+  MS.sel = s;
+  document.querySelectorAll('#ms-pick button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === s));
+  msRender();
+}
+async function msPush(s, v){
+  const st = msSt; startOp(st, `Push ${v} onto Stack ${s+1}`);
+  if (MS.free === -1){
+    msRender();
+    step(st, `Check for overflow: freeTop is −1, so all ${MS.n} boxes are used. <b>Overflow!</b> The push stops here.`, 'if (freeTop == -1) overflow', 'err');
+    log('ms', `<b>Overflow</b> on Stack ${s+1}`, 'err'); return;
+  }
+  msRender({cell:MS.free, cls:'target'});
+  step(st, `Check for overflow: freeTop = ${MS.free}, not −1, so a free box exists.`, 'if (freeTop == -1) overflow');
+  await pause(st);
+
+  const i = MS.free;
+  step(st, `Take the first free box. It is box <b>${i}</b> (orange ring).`, 'i = freeTop');
+  await pause(st);
+
+  MS.free = MS.next[i]; msRender({cell:i, cls:'target'});
+  step(st, `Update the free chain: freeTop = next[${i}] = <b>${MS.free}</b>. The freeTop label moves.`, 'freeTop = next[i]');
+  await pause(st);
+
+  MS.next[i] = MS.top[s]; msRender({cell:i, cls:'target'});
+  step(st, `Link box ${i} to the old top of Stack ${s+1}: next[${i}] = <b>${MS.next[i]}</b>${MS.next[i] === -1 ? ' (−1 means nothing is below, the stack was empty)' : ''}.`, 'next[i] = top[s]');
+  await pause(st);
+
+  MS.top[s] = i; MS.arr[i] = v; MS.owner[i] = s;
+  msRender({cell:i, cls:'just'});
+  step(st, `Store <b>${v}</b> in box ${i} and make it the new top of Stack ${s+1}. Push complete.`, 'top[s] = i; arr[i] = value;', 'fin');
+  log('ms', `<b>Push ${v}</b> → S${s+1} in box ${i}`, 'ok');
+}
+async function msPop(s){
+  const st = msSt; startOp(st, `Pop from Stack ${s+1}`);
+  if (MS.top[s] === -1){
+    msRender();
+    step(st, `Check for underflow: top[S${s+1}] is −1, so the stack is empty. <b>Underflow!</b> Nothing to pop.`, 'if (top[s] == -1) underflow', 'err');
+    log('ms', `<b>Underflow</b> on Stack ${s+1}`, 'err'); return;
+  }
+  msRender({cell:MS.top[s], cls:'target'});
+  step(st, `Check for underflow: top[S${s+1}] = ${MS.top[s]}, not −1, so the stack has items.`, 'if (top[s] == -1) underflow');
+  await pause(st);
+
+  const i = MS.top[s], v = MS.arr[i];
+  msRender({cell:i, cls:'picked'});
+  step(st, `The top item is in box <b>${i}</b> and holds <b>${v}</b> (red ring).`, 'i = top[s]');
+  await pause(st);
+
+  MS.top[s] = MS.next[i]; msRender({cell:i, cls:'picked'});
+  step(st, `Move the top down: top[S${s+1}] = next[${i}] = <b>${MS.top[s]}</b>. The top label moves.`, 'top[s] = next[i]');
+  await pause(st);
+
+  msRender({cell:i, cls:'leaving'}); await sleep(350);
+  MS.next[i] = MS.free; MS.free = i; MS.arr[i] = null; MS.owner[i] = -1;
+  msRender({cell:i, cls:'target'});
+  step(st, `Give box ${i} back to the free chain (next[${i}] = old freeTop, freeTop = ${i}) and return <b>${v}</b>. Pop complete.`, 'next[i] = freeTop; freeTop = i; return arr[i];', 'fin');
+  log('ms', `<b>Pop</b> S${s+1} → ${v}, box ${i} freed`, 'info');
+}
+function msPeek(s){
+  if (msSt.busy) return;
+  const t = MS.top[s];
+  msRender(t === -1 ? {} : {cell:t, cls:'target'});
+  note(msSt, `Peek at Stack ${s+1}`, t === -1 ? `Stack ${s+1} is empty (top = −1).` : `The top of Stack ${s+1} is <b>${MS.arr[t]}</b> in box ${t}. Peek only looks; nothing is removed.`);
+  log('ms', `<b>Peek</b> S${s+1}: ${t === -1 ? 'empty' : MS.arr[t]}`);
+}
+document.querySelectorAll('#ms-pick button').forEach(b => b.addEventListener('click', () => msSelect(+b.dataset.s)));
+$('#ms-push').onclick = () => guard(msSt, () => msPush(MS.sel, readVal('#ms-val')));
+$('#ms-val').addEventListener('keydown', e => { if (e.key === 'Enter') $('#ms-push').click(); });
+$('#ms-pop').onclick  = () => guard(msSt, () => msPop(MS.sel));
+$('#ms-peek').onclick = () => msPeek(MS.sel);
+$('#ms-rand').onclick = () => guard(msSt, () => msPush(MS.sel, rand()));
+$('#ms-reset').onclick = () => { if (msSt.busy) return; msClear(); msRender(); $('#ms-log').innerHTML = '';
+  note(msSt, 'Cleared', 'All stacks are empty. Every box is free and linked in the free chain 0 → 1 → … → 9.'); };
+$('#ms-demo').onclick = () => guard(msSt, async () => {
+  msClear(); msRender(); $('#ms-log').innerHTML = '';
+  note(msSt, 'Demo: the worked example', 'We will push 15, 45 to Stack 1; 17, 49, 39 to Stack 2; 11, 9 to Stack 3; then pop Stack 3. Press Next step to begin.');
+  await pause(msSt);
+  const seq = [[0,15],[0,45],[1,17],[1,49],[1,39],[2,11],[2,9]];
+  for (const [s, v] of seq){ msSelect(s); await msPush(s, v); await pause(msSt); }
+  msSelect(2); await msPop(2);
+});
+msClear();
+[[0,15],[0,45],[1,17],[1,49],[1,39],[2,11]].forEach(([s,v]) => {
+  const i = MS.free; MS.free = MS.next[i]; MS.next[i] = MS.top[s]; MS.top[s] = i; MS.arr[i] = v; MS.owner[i] = s;
+});
+msRender();
+note(msSt, 'Welcome', 'A sample is loaded: 6 values across 3 stacks. Pick a stack and press Push or Pop, then use Next step.');
+
+/* ======================================================
+   PRIORITY QUEUE  (binary heap, up to 15 items)
+   ====================================================== */
+const PQ = { h:[], mode:'max', cap:15 };
+const pqSt = makeStepper('pq');
+const better = (a, b) => PQ.mode === 'max' ? a > b : a < b;
+const word  = () => PQ.mode === 'max' ? 'bigger' : 'smaller';
+const bestW = () => PQ.mode === 'max' ? 'largest' : 'smallest';
+const levelFill = ['#6D28D9','#7C3AED','#9061F9','#A78BFA'];
+
+function pqModeText(){
+  $('#pq-title').textContent = `Priority queue as a ${PQ.mode}-heap`;
+  $('#pq-modehint').innerHTML = PQ.mode === 'max'
+    ? '<b>Max-heap:</b> the largest number has the highest priority and sits at the root.'
+    : '<b>Min-heap:</b> the smallest number has the highest priority and sits at the root.';
+  document.querySelectorAll('#pq-mode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === PQ.mode));
+}
+function pqRender(hl = {}){
+  const W = 800, H = 320, top = 34, gap = 80, h = PQ.h;
+  const pos = i => { const d = Math.floor(Math.log2(i+1)); const k = i - (2**d - 1); return { x:(k + .5) * W / 2**d, y: top + d * gap, d }; };
+  const stateOf = i => (hl.out === i ? 'out' : hl.cmp && hl.cmp.includes(i) ? 'cmp' : hl.neu === i ? 'neu' : hl.done === i ? 'done' : '');
+  const fillOf = (i, d) => ({out:'#EF4444', cmp:'#FFA412', neu:'#FF5D8F', done:'#12B981'})[stateOf(i)] || levelFill[d];
+  let edges = '', nodes = '';
+  for (let i = 1; i < h.length; i++){ const a = pos(i), b = pos((i-1)>>1);
+    edges += `<line x1="${b.x}" y1="${b.y}" x2="${a.x}" y2="${a.y}"/>`; }
+  for (let i = 0; i < h.length; i++){ const p = pos(i);
+    nodes += `<g class="node"><circle cx="${p.x}" cy="${p.y}" r="24" fill="${fillOf(i, p.d)}"/>
+      <text class="v" x="${p.x}" y="${p.y}">${h[i]}</text><text class="i" x="${p.x}" y="${p.y + 39}">box ${i}</text></g>`; }
+  const empty = h.length ? '' : `<text x="400" y="150" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="20" fill="#9A9DC4">The heap is empty. Insert a value to start.</text>`;
+  $('#pq-tree').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Heap drawn as a tree">${edges}${nodes}${empty}</svg>`;
+
+  const cols = Math.min(PQ.cap, Math.max(h.length + 1, 8));
+  let idx = '<div class="rl">index i</div>', val = '<div class="rl">heap[i]</div>', par = '<div class="rl">parent box</div>';
+  for (let i = 0; i < cols; i++){
+    const s = stateOf(i);
+    idx += `<div class="ic ${s ? 'hi' : ''}">${i}</div>`;
+    val += i < h.length ? `<div class="cell hv ${s}">${h[i]}</div>` : `<div class="cell freeslot">${i === h.length ? 'next' : ''}</div>`;
+    par += `<div class="nc">${i === 0 ? 'root' : (i < h.length ? (i - 1) >> 1 : '')}</div>`;
+  }
+  const t = $('#pq-array'); t.style.setProperty('--cols', cols); t.innerHTML = idx + val + par;
+}
+async function pqInsert(v){
+  const st = pqSt, h = PQ.h; startOp(st, `Insert ${v} into the ${PQ.mode}-heap`);
+  if (h.length >= PQ.cap){ step(st, `This demo holds up to ${PQ.cap} items (4 tree levels). The heap is <b>full</b>.`, '', 'err');
+    log('pq', '<b>Full</b>: cannot insert', 'err'); return; }
+  h.push(v); let i = h.length - 1;
+  pqRender({neu:i});
+  step(st, `Put <b>${v}</b> in the next empty box, box ${i}, so the tree has no gaps.`, 'h.push_back(x)');
+  log('pq', `<b>Insert ${v}</b>`, 'ok');
+  await pause(st);
+  while (i > 0){
+    const p = (i - 1) >> 1;
+    pqRender({cmp:[i, p]});
+    step(st, `Compare ${h[i]} (box ${i}) with its parent ${h[p]} (box ${p}). In a ${PQ.mode}-heap the parent must be ${word()} or equal.`, `parent = (${i} - 1) / 2 = ${p}`);
+    await pause(st);
+    if (better(h[i], h[p])){
+      const a = h[i], b = h[p];
+      [h[i], h[p]] = [h[p], h[i]]; i = p; pqRender({neu:i});
+      step(st, `${a} is ${word()} than ${b}, so they <b>swap</b>. ${a} moves up to box ${i}.`, 'swap(h[i], h[parent(i)])');
+      await pause(st);
+    } else {
+      pqRender({done:i});
+      step(st, `${h[i]} is not ${word()} than ${h[p]}, so the order rule is fine. Stop moving.`, 'better(h[i], h[parent]) is false');
+      await pause(st);
+      break;
+    }
+  }
+  pqRender({done:i});
+  step(st, `<b>${h[i]}</b> has settled in box ${i}${i === 0 ? ' (the root)' : ''}. Insert complete.`, '', 'fin');
+}
+async function pqExtract(){
+  const st = pqSt, h = PQ.h; startOp(st, `Extract the ${bestW()} item`);
+  if (!h.length){ step(st, 'The heap is empty. <b>Underflow!</b> Nothing to extract.', 'if (h.empty())', 'err'); log('pq','<b>Empty</b>','err'); return; }
+  const top = h[0];
+  pqRender({out:0});
+  step(st, `The root <b>${top}</b> is the ${bestW()} value. Save it; this is the answer.`, 'int root = h[0]');
+  await pause(st);
+  const last = h.pop();
+  if (!h.length){ pqRender();
+    step(st, `${top} was the only item, so the heap is now empty. Returned <b>${top}</b>.`, 'h.pop_back()', 'fin');
+    log('pq', `<b>Extract</b> → ${top}`, 'info'); return; }
+  h[0] = last; let i = 0;
+  pqRender({neu:0});
+  step(st, `Move the last item, ${last}, into the root and delete the last box. The tree stays complete.`, 'h[0] = h.back(); h.pop_back();');
+  await pause(st);
+  while (true){
+    const l = 2*i + 1, r = 2*i + 2; let b = i;
+    if (l < h.length && better(h[l], h[b])) b = l;
+    if (r < h.length && better(h[r], h[b])) b = r;
+    const kids = [l, r].filter(x => x < h.length);
+    if (!kids.length) break;
+    pqRender({cmp:[i, ...kids]});
+    step(st, `Compare ${h[i]} with its ${kids.length === 2 ? 'children' : 'child'} ${kids.map(x => `${h[x]} (box ${x})`).join(' and ')}.`, `left = 2*${i}+1 = ${l}, right = 2*${i}+2 = ${r}`);
+    await pause(st);
+    if (b === i){
+      pqRender({done:i});
+      step(st, `No child is ${word()} than ${h[i]}, so it stays here.`, 'if (best == i) break;');
+      await pause(st);
+      break;
+    }
+    const a = h[i], c = h[b];
+    [h[i], h[b]] = [h[b], h[i]]; i = b; pqRender({neu:i});
+    step(st, `${c} is the ${bestW()} of these, so <b>swap</b>. ${a} sinks down to box ${i}.`, 'swap(h[i], h[best])');
+    await pause(st);
+  }
+  pqRender({done:i});
+  step(st, `Returned <b>${top}</b>. ${h[i]} settled in box ${i}. Extract complete.`, '', 'fin');
+  log('pq', `<b>Extract</b> → ${top}`, 'info');
+}
+function pqHeapify(){
+  const h = PQ.h, n = h.length;
+  for (let s = (n >> 1) - 1; s >= 0; s--){
+    let i = s;
+    while (true){ const l = 2*i+1, r = 2*i+2; let b = i;
+      if (l < n && better(h[l], h[b])) b = l; if (r < n && better(h[r], h[b])) b = r;
+      if (b === i) break; [h[i], h[b]] = [h[b], h[i]]; i = b; }
+  }
+}
+$('#pq-push').onclick = () => guard(pqSt, () => pqInsert(readVal('#pq-val')));
+$('#pq-val').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pq-push').click(); });
+$('#pq-rand').onclick = () => guard(pqSt, () => pqInsert(rand()));
+$('#pq-pop').onclick  = () => guard(pqSt, pqExtract);
+$('#pq-peek').onclick = () => { if (pqSt.busy) return;
+  if (!PQ.h.length){ note(pqSt, 'Peek', 'The heap is empty.'); return; }
+  pqRender({done:0});
+  note(pqSt, 'Peek', `The ${bestW()} item is <b>${PQ.h[0]}</b>. It is always at the root, box 0. Nothing is removed.`);
+  log('pq', `<b>Peek</b> → ${PQ.h[0]}`); };
+$('#pq-reset').onclick = () => { if (pqSt.busy) return; PQ.h = []; pqRender(); $('#pq-log').innerHTML = '';
+  note(pqSt, 'Cleared', 'The heap is empty. Insert a value to start again.'); };
+document.querySelectorAll('#pq-mode button').forEach(b => b.addEventListener('click', () => {
+  if (pqSt.busy || PQ.mode === b.dataset.m) return;
+  PQ.mode = b.dataset.m; pqModeText();
+  const before = PQ.h.join(', ');
+  pqHeapify(); pqRender(PQ.h.length ? {done:0} : {});
+  note(pqSt, `Switched to a ${PQ.mode}-heap`,
+    PQ.h.length ? `The items were rearranged so every parent is ${word()} than its children (this is called <b>heapify</b>).<br>Before: [${before}]<br>After: [${PQ.h.join(', ')}]<br>The root is now the ${bestW()} value, <b>${PQ.h[0]}</b>.`
+                : `From now on the ${bestW()} value will sit at the root.`);
+  log('pq', `<b>Mode</b>: ${PQ.mode}-heap`, 'info');
+}));
+$('#pq-demo').onclick = () => guard(pqSt, async () => {
+  PQ.h = []; pqRender(); $('#pq-log').innerHTML = '';
+  note(pqSt, `Demo (${PQ.mode}-heap)`, `We will insert 30, 10, 50, 20, 60, 40 and then extract once. Compare the result with the ${PQ.mode}-heap table in the theory below. Press Next step to begin.`);
+  await pause(pqSt);
+  for (const v of [30,10,50,20,60,40]){ await pqInsert(v); await pause(pqSt); }
+  await pqExtract();
+});
+pqModeText();
+PQ.h = [60,50,40,10,20,30]; pqRender();
+note(pqSt, 'Welcome', 'A sample max-heap is loaded. Try Insert or Extract, or switch to Min-heap to see the items rearrange.');
+
+/* ======================================================
+   DEQUE  (circular array, capacity 8)
+   ====================================================== */
+const DQ = { cap:8, arr:Array(8).fill(null), front:0, size:0 };
+const dqSt = makeStepper('dq');
+const dqRear = () => (DQ.front + DQ.size - 1 + DQ.cap) % DQ.cap;
+
+function dqRender(hl = {}){
+  const {cap, arr, front, size} = DQ, rear = dqRear();
+  const cars = [];
+  const ghost = hl.ghost ? `<div class="car ghost"><span class="v">${hl.gv}</span><span class="at">new</span></div>` : '';
+  if (hl.ghost === 'front') cars.push(ghost);
+  for (let k = 0; k < size; k++){
+    const i = (front + k) % cap;
+    const cls = [k === 0 ? 'is-front' : '', k === size - 1 ? 'is-rear' : '', hl.phys === i ? hl.cls : ''].join(' ');
+    cars.push(`<div class="car ${cls}"><span class="v">${arr[i]}</span><span class="at">box ${i}</span></div>`);
+  }
+  if (hl.ghost === 'back') cars.push(ghost);
+  $('#dq-cars').innerHTML = cars.length ? cars.join('') : '<div class="empty-note">empty deque</div>';
+
+  let ptr = '<div class="rl">pointers</div>', idx = '<div class="rl">index i</div>', val = '<div class="rl">arr[i]</div>';
+  for (let i = 0; i < cap; i++){
+    const used = arr[i] !== null, on = hl.phys === i;
+    let tags = '';
+    if (size && i === front) tags += '<span class="ptr pf">front</span>';
+    if (size && i === rear)  tags += '<span class="ptr pr">rear</span>';
+    if (on && hl.cls === 'target') tags += '<span class="ptr pt">new</span>';
+    ptr += `<div class="pc">${tags}</div>`;
+    idx += `<div class="ic ${on ? 'hi' : ''}">${i}</div>`;
+    let c = used ? 'used' : 'freeslot';
+    if (used && size && i === front) c = 'used" style="background:var(--s1);border-color:var(--s1)';
+    else if (used && size && i === rear) c = 'used" style="background:var(--indigo);border-color:var(--indigo)';
+    val += `<div class="cell ${on ? hl.cls + ' ' : ''}${c}">${used ? arr[i] : 'empty'}</div>`;
+  }
+  $('#dq-array').innerHTML = ptr + idx + val;
+  $('#dq-meta').innerHTML =
+    `<span class="chip c0">front = ${front}</span>` +
+    `<span class="chip cr">rear = ${size ? rear : 'none'}</span>` +
+    `<span class="chip">size = ${size} of ${cap}</span>` +
+    `<span class="chip cf">rear = (front + size − 1) % ${cap}${size ? ` = (${front} + ${size} − 1) % ${cap} = ${rear}` : ''}</span>`;
+}
+async function dqPushFront(v){
+  const st = dqSt; startOp(st, `Push ${v} at the front`);
+  if (DQ.size === DQ.cap){ dqRender();
+    step(st, `Check for overflow: size = ${DQ.size} equals cap = ${DQ.cap}. <b>Overflow!</b> No free box.`, 'if (size == cap) overflow', 'err');
+    log('dq', '<b>Overflow</b> on push front', 'err'); return; }
+  dqRender();
+  step(st, `Check for overflow: size = ${DQ.size} is less than ${DQ.cap}, so there is room.`, 'if (size == cap) overflow');
+  await pause(st);
+  const old = DQ.front, nf = (old - 1 + DQ.cap) % DQ.cap;
+  dqRender({phys:nf, cls:'target', ghost:'front', gv:v});
+  step(st, `Move front one step left: (${old} − 1 + ${DQ.cap}) % ${DQ.cap} = <b>${nf}</b>.${old === 0 ? ' It <b>wraps around</b> from box 0 to the last box!' : ''}`, 'front = (front - 1 + cap) % cap');
+  await pause(st);
+  DQ.front = nf; DQ.arr[nf] = v; DQ.size++;
+  dqRender({phys:nf, cls:'just'});
+  step(st, `Store <b>${v}</b> in box ${nf} and increase size to ${DQ.size}. ${v} is now the front item. Push front complete.`, 'arr[front] = x; size++;', 'fin');
+  log('dq', `<b>Push front ${v}</b> → box ${nf}`, 'ok');
+}
+async function dqPushBack(v){
+  const st = dqSt; startOp(st, `Push ${v} at the back`);
+  if (DQ.size === DQ.cap){ dqRender();
+    step(st, `Check for overflow: size = ${DQ.size} equals cap = ${DQ.cap}. <b>Overflow!</b> No free box.`, 'if (size == cap) overflow', 'err');
+    log('dq', '<b>Overflow</b> on push back', 'err'); return; }
+  dqRender();
+  step(st, `Check for overflow: size = ${DQ.size} is less than ${DQ.cap}, so there is room.`, 'if (size == cap) overflow');
+  await pause(st);
+  const r = (DQ.front + DQ.size) % DQ.cap;
+  dqRender({phys:r, cls:'target', ghost:'back', gv:v});
+  step(st, `Find the box after the rear: (front + size) % ${DQ.cap} = (${DQ.front} + ${DQ.size}) % ${DQ.cap} = <b>${r}</b>.${DQ.front + DQ.size >= DQ.cap ? ' The index <b>wraps around</b> past the end.' : ''}`, 'rear = (front + size) % cap');
+  await pause(st);
+  DQ.arr[r] = v; DQ.size++;
+  dqRender({phys:r, cls:'just'});
+  step(st, `Store <b>${v}</b> in box ${r} and increase size to ${DQ.size}. ${v} is now the rear item. front does not change. Push back complete.`, 'arr[rear] = x; size++;', 'fin');
+  log('dq', `<b>Push back ${v}</b> → box ${r}`, 'ok');
+}
+async function dqPopFront(){
+  const st = dqSt; startOp(st, 'Pop from the front');
+  if (!DQ.size){ dqRender(); step(st, 'Check for underflow: size = 0, the deque is empty. <b>Underflow!</b>', 'if (size == 0) underflow', 'err');
+    log('dq', '<b>Underflow</b> on pop front', 'err'); return; }
+  dqRender();
+  step(st, `Check for underflow: size = ${DQ.size}, not 0, so there is an item.`, 'if (size == 0) underflow');
+  await pause(st);
+  const i = DQ.front, v = DQ.arr[i];
+  dqRender({phys:i, cls:'picked'});
+  step(st, `Read the front item: box ${i} holds <b>${v}</b> (red ring).`, 'x = arr[front]');
+  await pause(st);
+  dqRender({phys:i, cls:'leaving'}); await sleep(350);
+  DQ.arr[i] = null; DQ.front = (DQ.front + 1) % DQ.cap; DQ.size--;
+  dqRender();
+  step(st, `Move front one step right: (${i} + 1) % ${DQ.cap} = <b>${DQ.front}</b>, and size becomes ${DQ.size}. Returned <b>${v}</b>.`, 'front = (front + 1) % cap; size--;', 'fin');
+  log('dq', `<b>Pop front</b> → ${v}`, 'info');
+}
+async function dqPopBack(){
+  const st = dqSt; startOp(st, 'Pop from the back');
+  if (!DQ.size){ dqRender(); step(st, 'Check for underflow: size = 0, the deque is empty. <b>Underflow!</b>', 'if (size == 0) underflow', 'err');
+    log('dq', '<b>Underflow</b> on pop back', 'err'); return; }
+  dqRender();
+  step(st, `Check for underflow: size = ${DQ.size}, not 0, so there is an item.`, 'if (size == 0) underflow');
+  await pause(st);
+  const i = dqRear(), v = DQ.arr[i];
+  dqRender({phys:i, cls:'picked'});
+  step(st, `Find the rear: (front + size − 1) % ${DQ.cap} = (${DQ.front} + ${DQ.size} − 1) % ${DQ.cap} = <b>${i}</b>. It holds <b>${v}</b>.`, 'rear = (front + size - 1) % cap');
+  await pause(st);
+  dqRender({phys:i, cls:'leaving'}); await sleep(350);
+  DQ.arr[i] = null; DQ.size--;
+  dqRender();
+  step(st, `Decrease size to ${DQ.size}. front does not move. Returned <b>${v}</b>.`, 'size--; return arr[rear];', 'fin');
+  log('dq', `<b>Pop back</b> → ${v}`, 'info');
+}
+$('#dq-pf').onclick = () => guard(dqSt, () => dqPushFront(readVal('#dq-val')));
+$('#dq-pb').onclick = () => guard(dqSt, () => dqPushBack(readVal('#dq-val')));
+$('#dq-val').addEventListener('keydown', e => { if (e.key === 'Enter') $('#dq-pb').click(); });
+$('#dq-of').onclick = () => guard(dqSt, dqPopFront);
+$('#dq-ob').onclick = () => guard(dqSt, dqPopBack);
+$('#dq-rand').onclick = () => guard(dqSt, () => Math.random() < .5 ? dqPushFront(rand()) : dqPushBack(rand()));
+$('#dq-peek').onclick = () => { if (dqSt.busy) return;
+  if (!DQ.size){ note(dqSt, 'Peek', 'The deque is empty.'); return; }
+  note(dqSt, 'Peek at both ends', `Front item: <b>${DQ.arr[DQ.front]}</b> (box ${DQ.front}). Rear item: <b>${DQ.arr[dqRear()]}</b> (box ${dqRear()}). Nothing is removed.`);
+  log('dq', `<b>Peek</b> ${DQ.arr[DQ.front]} / ${DQ.arr[dqRear()]}`); };
+$('#dq-reset').onclick = () => { if (dqSt.busy) return; DQ.arr = Array(DQ.cap).fill(null); DQ.front = 0; DQ.size = 0;
+  dqRender(); $('#dq-log').innerHTML = ''; note(dqSt, 'Cleared', 'The deque is empty and front is back at box 0.'); };
+$('#dq-demo').onclick = () => guard(dqSt, async () => {
+  DQ.arr = Array(DQ.cap).fill(null); DQ.front = 0; DQ.size = 0; dqRender(); $('#dq-log').innerHTML = '';
+  note(dqSt, 'Demo', 'Push back 10 and 20, push front 5 (watch front wrap to box 7) and 1, push back 30, then pop from both ends. Press Next step to begin.');
+  await pause(dqSt);
+  const ops = [() => dqPushBack(10), () => dqPushBack(20), () => dqPushFront(5), () => dqPushFront(1), () => dqPushBack(30), dqPopFront, dqPopBack];
+  for (let k = 0; k < ops.length; k++){ await ops[k](); if (k < ops.length - 1) await pause(dqSt); }
+});
+[10,20].forEach(v => { DQ.arr[(DQ.front + DQ.size) % DQ.cap] = v; DQ.size++; });
+DQ.front = (DQ.front - 1 + DQ.cap) % DQ.cap; DQ.arr[DQ.front] = 5; DQ.size++;
+dqRender();
+note(dqSt, 'Welcome', 'Sample loaded: 5, 10, 20. The 5 was pushed at the front, so front wrapped around to box 7. Try Push front and watch the formula.');
+</script>
+</body>
+</html>
