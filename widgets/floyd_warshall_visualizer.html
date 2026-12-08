@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floyd–Warshall visualizer</title>
+<style>
+:root{--bg:#f3f4ee;--card:#fff;--ink:#1b1d1a;--mut:#697064;--line:#dcded3;--line2:#aeb2a4;--acc:#3b6df0;--accbg:#e3ebfd;--ok:#14935b;--okbg:#d9f3e6;--cur:#d98a00;--curbg:#fdefc9;--bad:#d4403f;--badbg:#fbe3e2;--piv:#eef3fe;--sh:0 1px 2px rgba(20,30,20,.06),0 4px 14px rgba(20,30,20,.06);--top:58px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121411;--card:#1c1f1a;--ink:#eceee6;--mut:#9aa092;--line:#32362e;--line2:#667060;--acc:#7aa2ff;--accbg:#1b2744;--ok:#3fcf8a;--okbg:#143427;--cur:#f2b441;--curbg:#3b2e0e;--bad:#ff7777;--badbg:#401d1d;--piv:#182033;--sh:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35);color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 400px at 8% -5%,var(--accbg),transparent 60%),radial-gradient(800px 380px at 100% 0,var(--okbg),transparent 55%),var(--bg);background-attachment:fixed}
+/* top bar */
+.top{height:var(--top);display:flex;align-items:center;gap:16px;padding:0 16px;max-width:1600px;margin:0 auto}
+h1{font-size:22px;margin:0;letter-spacing:-.02em;background:linear-gradient(90deg,var(--acc),var(--ok));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.tabs{display:inline-flex;gap:3px;background:var(--card);border:1px solid var(--line);padding:3px;border-radius:11px;box-shadow:var(--sh)}
+.tabs button{border:0;background:none;color:var(--mut);padding:6px 14px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:linear-gradient(135deg,var(--acc),var(--ok));color:#fff}
+.tabs button.neg.on{background:linear-gradient(135deg,var(--bad),var(--cur))}
+.hint{margin-left:auto;color:var(--mut);font-size:12.5px;text-align:right}
+.panel{display:none}.panel.on{display:block}
+/* stage: one screen */
+.stage{height:calc(100vh - var(--top));min-height:540px;display:grid;grid-template-columns:1.2fr 1fr .95fr;grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:0 16px 12px;max-width:1600px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:10px 12px;box-shadow:var(--sh);min-height:0}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.hd b{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.hd .cp{font-size:12px;color:var(--mut)}
+.gcard,.mcard,.ccard{display:flex;flex-direction:column;overflow:hidden}
+.gw{flex:1;min-height:0;position:relative}
+.gw svg{position:absolute;inset:0;width:100%;height:100%}
+.pills{display:flex;gap:6px}
+.pill{background:var(--bg);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--mut);white-space:nowrap}
+.pill b{color:var(--ink);font-size:13px;margin-left:3px;text-transform:none;letter-spacing:0}
+.gfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.chips{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--mut)}
+.chip{border:1.5px solid var(--line);border-radius:999px;padding:0 8px;font-weight:700;font-size:12px}
+.chip.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--mut)}
+.legend i{display:inline-block;width:14px;height:0;border-top:3px solid;margin-right:4px;vertical-align:3px}
+/* graph */
+.e{fill:none;stroke:var(--line2);stroke-width:2;stroke-linecap:round;transition:stroke .25s,stroke-width .25s}
+.e.cand{stroke:var(--acc);stroke-width:4.5;stroke-dasharray:8 5}.e.old{stroke:var(--cur);stroke-width:4.5}
+.e.relax,.e.sel{stroke:var(--ok);stroke-width:5}.e.cyc{stroke:var(--bad);stroke-width:5}
+.mk-g{fill:var(--line2)}.mk-cand{fill:var(--acc)}.mk-old{fill:var(--cur)}.mk-relax,.mk-sel{fill:var(--ok)}.mk-cyc{fill:var(--bad)}
+.pl{fill:var(--card);stroke:var(--line2);stroke-width:1.5}
+.wt{font-size:13px;font-weight:800;text-anchor:middle;dominant-baseline:middle;fill:var(--ink)}.wt.neg{fill:var(--bad)}
+.pl.relax,.pl.sel{fill:var(--ok);stroke:var(--ok)}.pl.old{fill:var(--cur);stroke:var(--cur)}.pl.cand{fill:var(--acc);stroke:var(--acc)}.pl.cyc{fill:var(--bad);stroke:var(--bad)}
+.wt.on{fill:#fff}
+.nc{fill:var(--card);stroke:var(--line2);stroke-width:2.5;filter:drop-shadow(0 3px 4px rgba(0,0,0,.14));transition:all .25s}
+.nc.used{fill:var(--accbg)}.nc.k{stroke:var(--acc);stroke-width:5;fill:var(--accbg)}
+.nc.ij{stroke:var(--cur);stroke-width:4;fill:var(--curbg)}.nc.neg{stroke:var(--bad);fill:var(--badbg);stroke-width:4}
+.nl{font-size:18px;font-weight:800;text-anchor:middle;dominant-baseline:middle;fill:var(--ink)}
+.kt{font-size:12px;font-weight:800;text-anchor:middle;fill:var(--acc)}
+/* matrices */
+.mats{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.mat h5{margin:0 0 2px;font-size:12.5px;display:flex;justify-content:space-between}
+.mat h5 span{font-weight:500;color:var(--mut);font-size:11.5px}
+.mt{border-collapse:separate;border-spacing:3px;font:700 clamp(13px,1.5vh,17px) ui-monospace,Menlo,Consolas,monospace;width:100%;table-layout:fixed}
+.mt th{font:700 11.5px system-ui,sans-serif;color:var(--mut);padding:0;width:22px}
+.mt td{text-align:center;padding:clamp(3px,calc(.9vh - 2px),9px) 0;border-radius:6px;background:var(--bg);transition:background .2s,box-shadow .2s;cursor:pointer;white-space:nowrap}
+.mt td:hover{box-shadow:inset 0 0 0 2px var(--line2)}
+.mt td.piv{background:var(--piv)}
+.mt td.src{background:var(--accbg);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.mt td.cur{background:var(--curbg);box-shadow:inset 0 0 0 2px var(--cur)}
+.mt td.ch{color:var(--ok)}
+.mt td.upd{background:var(--okbg);color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.mt td.neg{background:var(--badbg);color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+.mt td.sel{outline:2.5px solid var(--ok);outline-offset:1px}
+.mt th.kh{color:var(--acc)}
+.cap{font-size:12.5px;color:var(--mut);margin-top:6px;min-height:36px;border-top:1px solid var(--line);padding-top:6px}.cap b{color:var(--ink)}
+.mleg{display:flex;gap:8px;font-size:11px;color:var(--mut)}
+.mleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px;vertical-align:-1px}
+/* code + history */
+.code{font:clamp(12px,1.35vh,14px)/1.62 ui-monospace,Menlo,Consolas,monospace;flex:none}
+.code div{white-space:pre;padding:0 6px;border-radius:5px;overflow:hidden;text-overflow:ellipsis;border-left:3px solid transparent}
+.code div.hl{background:var(--curbg);border-left-color:var(--cur)}.code div.hlb{background:var(--badbg);border-left-color:var(--bad)}
+.meter{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0 10px;flex:none}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .3s}
+.histw{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line);padding-top:8px}
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.hm{border:1.5px solid var(--line);border-radius:9px;padding:3px 4px;cursor:pointer;transition:border-color .2s}
+.hm:hover{border-color:var(--acc)}.hm.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--accbg)}
+.hm b{display:block;font-size:11px;text-align:center;color:var(--ink);letter-spacing:0;text-transform:none}
+.hm table{border-collapse:collapse;font:600 10.5px ui-monospace,Menlo,monospace;margin:0 auto}
+.hm td{padding:0 3px;text-align:right;color:var(--mut)}.hm td.ch{color:var(--ok);font-weight:800}.hm td.n{color:var(--bad);font-weight:800}
+/* bottom bar */
+.bot{grid-column:1/-1;display:flex;gap:10px;align-items:stretch}
+.ctrl{display:flex;gap:5px;align-items:center;flex-wrap:wrap;width:440px;flex:none;align-content:center}
+button.b{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;font:inherit;font-weight:600;cursor:pointer;box-shadow:var(--sh)}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b:disabled{opacity:.4;cursor:default}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--acc)}
+.ctrl select{padding:5px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.cnt{color:var(--mut);font-size:12px;min-width:76px;text-align:right}
+.msg{flex:1;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:8px 12px;min-height:66px;box-shadow:var(--sh);font-size:13.5px;display:flex;align-items:center}
+.msg.relax,.msg.ok{border-left-color:var(--ok)}.msg.no{border-left-color:var(--cur)}.msg.bad{border-left-color:var(--bad)}
+/* below the fold */
+.below{max-width:1600px;margin:0 auto;padding:4px 16px 40px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.below .card{padding:14px 16px;font-size:14.5px;line-height:1.55}
+.below h4{margin:0 0 8px;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.below p{margin:0 0 8px}.below ul{margin:6px 0 0;padding-left:20px}.below li{margin-bottom:6px}
+.formula{background:var(--bg);border-radius:10px;padding:8px 12px;font:14px/1.7 ui-monospace,Menlo,Consolas,monospace;margin:4px 0 10px;overflow-x:auto;white-space:nowrap}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+.t th,.t td{padding:5px 7px;text-align:center;border-bottom:1px solid var(--line)}.t th{font-size:11.5px;color:var(--mut);font-weight:600}.t td:first-child,.t th:first-child{text-align:left}
+.span2{grid-column:1/-1}
+/* fallback for small screens: stack and scroll */
+@media (max-width:1050px),(max-height:560px){
+ .stage{height:auto;display:flex;flex-direction:column}
+ .gw{height:340px;flex:none}.mats,.histw{overflow:visible}
+ .bot{flex-direction:column}.ctrl{width:auto}
+ .below{grid-template-columns:1fr}.hint{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1>Floyd–Warshall</h1>
+ <div class="tabs"><button class="on" data-t="p1">1. Example run</button><button class="neg" data-t="p2">2. Negative cycle</button></div>
+ <span class="hint">After round k, D[i][j] = shortest i→j path using only {1…k} as stops · ← → to step · click a cell of D to see its path</span>
+</header>
+
+<section class="panel on" id="p1">
+ <div id="f1" class="stage"></div>
+ <div class="below">
+  <div class="card"><h4>The example</h4>
+   <p>This is the graph from CLRS (Figure 25.1): 5 vertices and 9 edges. Two edges are negative (1→5 = −4 and 4→3 = −5), and there is no negative cycle.</p>
+   <p>The pair <b>1→2</b> starts selected. Its value is 3 at first, using the direct edge. Once 3, 4 and 5 are all allowed as stops, it drops to 1 along 1→5→4→3→2.</p>
+   <p>Only cells that can actually change get a step. Row k and column k are skipped, and so are cells where D[i][k] or D[k][j] is ∞.</p>
+   <h4 style="margin-top:14px">All-pairs methods compared</h4>
+   <table class="t"><tr><th>Method</th><th>Negative edges</th><th>Time</th><th>Best for</th></tr>
+    <tr><td>Floyd–Warshall</td><td>Yes</td><td>Θ(V³)</td><td>Dense graphs, simple to code</td></tr>
+    <tr><td>Dijkstra from every vertex</td><td>No</td><td>O(V(V+E) log V)</td><td>Sparse, non-negative weights</td></tr>
+    <tr><td>Bellman–Ford from every vertex</td><td>Yes</td><td>Θ(V²E)</td><td>Rarely the right choice</td></tr>
+    <tr><td>Johnson</td><td>Yes</td><td>O(V(V+E) log V)</td><td>Sparse with negative edges</td></tr></table></div>
+  <div class="card"><h4>Analysis</h4>
+   <div class="formula">d<sub>ij</sub><sup>(0)</sup> = w<sub>ij</sub> &nbsp;&nbsp; d<sub>ij</sub><sup>(k)</sup> = min( d<sub>ij</sub><sup>(k−1)</sup>, d<sub>ik</sub><sup>(k−1)</sup> + d<sub>kj</sub><sup>(k−1)</sup> )</div>
+   <ul>
+    <li><b>Why the recurrence is right.</b> Take a shortest i→j path whose stops are all in {1…k}. Either it avoids k, so its length is d<sub>ij</sub><sup>(k−1)</sup>, or it passes through k exactly once. With no negative cycles, a shortest path can be taken simple, so it never needs to visit k twice. In the second case it splits into i⇝k and k⇝j, and both halves use stops from {1…k−1} only.</li>
+    <li><b>Θ(n³) time, Θ(n²) space.</b> One matrix is enough. Row k and column k do not change in round k, because d<sub>ik</sub> + d<sub>kk</sub> = d<sub>ik</sub> when d<sub>kk</sub> = 0. So updating in place reads the same values D<sup>(k−1)</sup> would give.</li>
+    <li><b>Path reconstruction.</b> Π[i][j] is the vertex just before j on the best i→j path found so far. When going through k wins, the path ends the way k⇝j ends, so Π[i][j] ← Π[k][j].</li>
+    <li><b>Related algorithms.</b> Replace (+, min) with (AND, OR) and you get Warshall's transitive closure. For sparse graphs, Johnson's algorithm (Bellman–Ford once to reweight, then Dijkstra from every vertex) is faster.</li>
+   </ul></div>
+ </div>
+</section>
+
+<section class="panel" id="p2">
+ <div id="f2" class="stage"></div>
+ <div class="below">
+  <div class="card span2"><h4>What a negative diagonal means</h4>
+   <ul>
+    <li><b>Detection.</b> The cycle B→C→D→B costs 3 + (−6) + 2 = −1. A path from a vertex back to itself is the diagonal entry D[i][i], which starts at 0. If it ever drops below 0, that vertex lies on a negative cycle. One scan of the diagonal at the end is enough. Checking after every round lets you stop early.</li>
+    <li><b>The other numbers are not distances.</b> Once a cycle is negative, "shortest" has no meaning for pairs whose walks can pass through it. The output is still finite, but it depends on loop order. Here D[D][D] comes out as −2 although the cycle weighs −1. In bad cases the magnitudes can grow exponentially in n.</li>
+    <li><b>Which pairs are −∞.</b> δ(i, j) = −∞ exactly when there is a vertex t with D[t][t] &lt; 0, a path i⇝t and a path t⇝j. A reaches the cycle, so A→B, A→C, A→D and A→E are −∞, while A→A = 0 stays correct. E cannot reach anything, so its row stays ∞ apart from E→E = 0.</li>
+    <li><b>Compared with Bellman–Ford.</b> Bellman–Ford only sees cycles reachable from its single source, and needs an extra pass over all E edges to check. Floyd–Warshall sees every negative cycle in the graph with one scan of the diagonal.</li>
+   </ul></div>
+ </div>
+</section>
+
+<script>
+const NS='http://www.w3.org/2000/svg',INF=Infinity;
+const f=x=>x===INF?'∞':x===-INF?'−∞':String(x).replace('-','−');
+const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const CODE=['FLOYD-WARSHALL(W):','  D ← W;  Π[i][j] ← i if (i,j) ∈ E, else NIL','  for k ← 1 to n:','    for i ← 1 to n:','      for j ← 1 to n:','        if D[i][k] + D[k][j] < D[i][j]:','          D[i][j] ← D[i][k] + D[k][j]','          Π[i][j] ← Π[k][j]','  for i ← 1 to n:              // check','    if D[i][i] < 0: return "neg. cycle"','  return D, Π'];
+
+const G1={view:'40 30 550 350',sel:[0,1],caption:'CLRS Fig. 25.1',
+ nodes:{'1':[80,190],'2':[310,70],'3':[545,190],'4':[440,350],'5':[180,350]},
+ edges:[['1','2',3],['1','3',8],['1','5',-4],['2','4',1],['2','5',7],['3','2',4],['4','1',2],['4','3',-5],['5','4',6]]};
+const G2={view:'30 25 610 300',sel:[0,4],caption:'cycle B→C→D→B weighs −1',
+ nodes:{A:[70,170],B:[250,170],C:[440,70],D:[440,290],E:[600,290]},
+ edges:[['A','B',2],['B','C',3],['C','D',-6],['D','B',2],['D','E',4]]};
+
+function path(P,i,j,n){if(i===j)return[i];if(P[i][j]==null)return null;const r=[j];let x=j,g=0;while(x!==i){x=P[i][x];if(x==null||++g>n)return null;r.unshift(x)}return r}
+
+function fw(G){
+ const V=Object.keys(G.nodes),n=V.length,ix={};V.forEach((v,i)=>ix[v]=i);
+ const D=V.map((_,i)=>V.map((_,j)=>i===j?0:INF)),P=V.map(()=>Array(n).fill(null)),steps=[],hist=[];
+ G.edges.forEach(([a,b,w])=>{D[ix[a]][ix[b]]=w;P[ix[a]][ix[b]]=ix[a]});
+ let k=-1,upd=0,ch=[];const tot=n*n*n;
+ const cp=M=>M.map(r=>[...r]);
+ const snap=o=>steps.push({D:cp(D),P:cp(P),k,upd,ch:ch.map(c=>[...c]),hist:hist.map(h=>({...h,D:cp(h.D),ch:h.ch.map(c=>[...c])})),...o});
+ snap({line:1,msg:`<span><b>D<sup>(0)</sup> = W.</b> D[i][j] is the weight of edge i→j, 0 on the diagonal and ∞ where there is no edge. Π[i][j] = i for every edge. No intermediate stops are allowed yet.</span>`});
+ hist.push({k:0,D:cp(D),ch:[]});
+ for(k=0;k<n;k++){
+  ch=[];const K=V[k],dk=D[k][k];
+  let cand=0,skip=0;for(let i=0;i<n;i++)for(let j=0;j<n;j++){if((i===k||j===k)&&dk>=0)continue;if(D[i][k]===INF||D[k][j]===INF)skip++;else cand++}
+  snap({line:2,kStart:true,msg:`<span><b>Round k = ${K}.</b> Vertex ${K} may now be used as a stop, so the allowed set is {${V.slice(0,k+1).join(', ')}}. `+(dk>=0?`Row and column ${K} cannot change, since D[${K}][${K}] = ${f(dk)} ≥ 0. `:`D[${K}][${K}] = ${f(dk)} &lt; 0, so even row and column ${K} can change. `)+(skip?`${skip} cell${skip===1?' is':'s are'} skipped because D[i][${K}] or D[${K}][j] is ∞, which leaves <b>${cand}</b> to compare.`:`All <b>${cand}</b> other cells are compared.`)+`</span>`});
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+   if((i===k||j===k)&&D[k][k]>=0)continue;
+   if(D[i][k]===INF||D[k][j]===INF)continue;
+   const a=D[i][k],b=D[k][j],c=a+b,o=D[i][j],I=V[i],J=V[j],pre=`<b>i = ${I}, j = ${J}:</b> D[${I}][${K}] + D[${K}][${J}] = ${f(a)} + ${f(b)} = ${f(c)}`;
+   if(c<o){D[i][j]=c;P[i][j]=P[k][j];upd++;ch.push([i,j]);
+    snap({line:[6,7],i,j,kind:'relax',msg:`<span>${pre} &lt; D[${I}][${J}] = ${f(o)}. Going through ${K} is shorter, so set D[${I}][${J}] ← ${f(c)} and Π[${I}][${J}] ← Π[${K}][${J}] = ${V[P[i][j]]}.`+(i===j?` <b>A diagonal entry is now negative.</b>`:'')+`</span>`})}
+   else snap({line:5,i,j,kind:'no',msg:`<span>${pre} ≥ D[${I}][${J}] = ${f(o)}. Going through ${K} does not help, so the current value stays.</span>`});
+  }
+  hist.push({k:k+1,D:cp(D),ch:ch.map(c=>[...c])});
+  snap({line:2,kEnd:true,msg:`<span><b>D<sup>(${k+1})</sup> is complete.</b> `+(ch.length?`${ch.length} entr${ch.length===1?'y':'ies'} improved by going through ${K}: ${ch.map(([i,j])=>V[i]+'→'+V[j]).join(', ')}.`:`Nothing improved: vertex ${K} is not a useful stop for any pair yet.`)+`</span>`});
+ }
+ k=n;ch=[];
+ const negs=V.map((_,i)=>i).filter(i=>D[i][i]<0);
+ if(!negs.length){
+  snap({line:8,check:true,kind:'ok',msg:`<span>Check the diagonal: every D[i][i] = 0, so there is no negative cycle.</span>`});
+  snap({line:10,end:true,kind:'ok',msg:`<span><b>Done.</b> D holds every shortest-path distance and Π holds the paths: ${upd} updates in ${n}³ = ${tot} iterations. Click any cell of D to trace its path on the graph.</span>`});
+ }else{
+  snap({line:9,check:true,negs,kind:'bad',msg:`<span>Check the diagonal: ${negs.map(i=>`D[${V[i]}][${V[i]}] = ${f(D[i][i])}`).join(', ')} &lt; 0. Each of these vertices can go around a cycle back to itself at negative total cost: <b>negative cycle</b>.</span>`});
+  const truth=cp(D);for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(negs.some(t=>D[i][t]<INF&&D[t][j]<INF))truth[i][j]=-INF;
+  let c=0;truth.forEach(r=>r.forEach(x=>{if(x===-INF)c++}));
+  snap({line:-1,end:true,negs,truth,kind:'bad',msg:`<span><b>True distances.</b> A pair is −∞ when it can reach a vertex on the cycle and get from there to its target. That makes ${c} pairs −∞. The remaining finite entries are still correct, for example A→A = 0, and E's row stays ∞ apart from E→E = 0.</span>`});
+ }
+ return{steps,V,n,ix};
+}
+
+function mount(root,G){
+ const {steps,V,n,ix}=fw(G),E=G.edges,id=root.id;let i=0,timer=null,sel=G.sel?[...G.sel]:null;
+ root.innerHTML=`
+ <div class="card gcard"><div class="hd"><b>Graph <span class="cp" style="text-transform:none;letter-spacing:0;font-weight:500">· ${G.caption}</span></b>
+   <div class="pills"><span class="pill">k<b class="kk">–</b></span><span class="pill">(i, j)<b class="kc">–</b></span><span class="pill">updates<b class="ku">0</b></span></div></div>
+  <div class="gw"><svg viewBox="${G.view}"><defs></defs><g class="E"></g><g class="N"></g></svg></div>
+  <div class="gfoot"><div class="chips">Stops allowed: <span class="ints" style="display:flex;gap:4px"></span></div>
+   <div class="legend"><span><i style="border-color:var(--acc);border-top-style:dashed"></i>via k</span><span><i style="border-color:var(--cur)"></i>current best</span><span><i style="border-color:var(--ok)"></i>improved / selected</span></div></div></div>
+ <div class="card mcard"><div class="hd"><b class="mtitle">Matrices</b><div class="mleg"><span><i style="background:var(--piv);border:1px solid var(--acc)"></i>row/col k</span><span><i style="background:var(--curbg);border:1px solid var(--cur)"></i>(i, j)</span><span><i style="background:var(--accbg);border:1px solid var(--acc)"></i>read</span></div></div>
+  <div class="mats"><div class="mat"><h5>D <span>distances</span></h5><table class="mt md"></table></div><div class="mat"><h5>Π <span>predecessor of j on the i→j path</span></h5><table class="mt mp"></table></div></div>
+  <div class="cap"></div></div>
+ <div class="card ccard"><div class="hd"><b>Pseudocode</b></div>
+  <div class="code">${CODE.map(l=>`<div>${l.replace(/</g,'&lt;')}</div>`).join('')}</div>
+  <div class="meter"><i></i></div>
+  <div class="histw"><div class="hd"><b>Rounds so far</b><span class="cp">click to jump</span></div><div class="hist"></div></div></div>
+ <div class="bot"><div class="ctrl"><button class="b" data-a="r" title="Restart">⏮</button><button class="b" data-a="p">◀ Back</button><button class="b p" data-a="n">Next ▶</button><button class="b" data-a="nk">Next k ⏭</button><button class="b" data-a="pl">Play</button><input type="range" min="0" value="0"><select><option value="1500">Slow</option><option value="850" selected>Normal</option><option value="350">Fast</option></select><span class="cnt"></span></div>
+  <div class="msg"></div></div>`;
+ const $=s=>root.querySelector(s),defs=$('defs'),rng=$('input[type=range]'),R=24;
+ ['g','cand','old','relax','sel','cyc'].forEach(k=>defs.innerHTML+=`<marker id="${id}-m-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-${k}" d="M0 0L10 5L0 10z"/></marker>`);
+ const has=(a,b)=>E.some(e=>e[0]===a&&e[1]===b),eIdx={};
+ const EL=E.map(([u,v,w],j)=>{eIdx[ix[u]+'>'+ix[v]]=j;
+  const [x1,y1]=G.nodes[u],[x2,y2]=G.nodes[v],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,b=has(v,u)?24:0,cx=(x1+x2)/2+nx*b,cy=(y1+y2)/2+ny*b;
+  const u1=[cx-x1,cy-y1],l1=Math.hypot(...u1),u2=[x2-cx,y2-cy],l2=Math.hypot(...u2),sx=x1+u1[0]/l1*R,sy=y1+u1[1]/l1*R,ex=x2-u2[0]/l2*(R+3),ey=y2-u2[1]/l2*(R+3);
+  const p=el('path',{d:`M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}`,class:'e'}),lx=.25*sx+.5*cx+.25*ex,ly=.25*sy+.5*cy+.25*ey;
+  const pl=el('rect',{x:lx-16,y:ly-10.5,width:32,height:21,rx:10.5,class:'pl'}),t=el('text',{x:lx,y:ly+1,class:'wt'+(w<0?' neg':'')});t.textContent=f(w);
+  $('.E').append(p,pl,t);return{p,pl,t,neg:w<0}});
+ const NE=V.map(v=>{const [x,y]=G.nodes[v],c=el('circle',{cx:x,cy:y,r:R,class:'nc'}),l=el('text',{x,y:y+1,class:'nl'}),kt=el('text',{x,y:y-R-7,class:'kt'});l.textContent=v;$('.N').append(c,l,kt);return{c,kt}});
+ const setE=(j,k)=>{const e=EL[j];e.p.setAttribute('class','e '+k);e.p.setAttribute('marker-end',`url(#${id}-m-${k||'g'})`);e.pl.setAttribute('class','pl '+k);e.t.setAttribute('class','wt'+(e.neg?' neg':'')+(k?' on':''))};
+ const pe=p=>{const r=[];if(p)for(let a=0;a<p.length-1;a++){const j=eIdx[p[a]+'>'+p[a+1]];if(j!=null)r.push(j)}return r};
+ const nm=p=>p.map(x=>V[x]).join('→');
+ function draw(){
+  const s=steps[i],k=s.k,cell=s.i!=null,ints=k<0?0:Math.min(k+1,n);
+  rng.max=steps.length-1;rng.value=i;$('.cnt').textContent=`Step ${i} / ${steps.length-1}`;
+  const st=Array(E.length).fill('');
+  if(cell){
+   if(s.kind==='relax')pe(path(s.P,s.i,s.j,n)).forEach(j=>st[j]='relax');
+   else{pe(path(s.P,s.i,s.j,n)).forEach(j=>st[j]='old');[...pe(path(s.P,s.i,k,n)),...pe(path(s.P,k,s.j,n))].forEach(j=>st[j]='cand')}
+  }else if(s.negs){const cyc=new Set(s.negs);E.forEach(([a,b],j)=>{if(cyc.has(ix[a])&&cyc.has(ix[b]))st[j]='cyc'})}
+  else if(sel){pe(path(s.P,sel[0],sel[1],n)).forEach(j=>st[j]='sel')}
+  st.forEach((k,j)=>setE(j,k));
+  V.forEach((v,x)=>{let c='nc';if(s.negs&&s.negs.includes(x))c+=' neg';else if(cell&&(x===s.i||x===s.j))c+=' ij';else if(x===k&&k<n)c+=' k';else if(x<ints)c+=' used';
+   NE[x].c.setAttribute('class',c);NE[x].kt.textContent=x===k&&k<n?'k':cell&&x===s.i&&x===s.j?'i = j':cell&&x===s.i?'i':cell&&x===s.j?'j':''});
+  $('.ints').innerHTML=V.map((v,x)=>`<span class="chip${x<ints?' on':''}">${v}</span>`).join('');
+  const M=s.truth||s.D,chs=new Set(s.ch.map(c=>c[0]+','+c[1]));
+  const hdr=`<tr><th></th>${V.map((v,x)=>`<th class="${x===k?'kh':''}">${v}</th>`).join('')}</tr>`;
+  const cls=(a,b,isP)=>{let c='';if(k>=0&&k<n&&(a===k||b===k))c='piv';
+   if(cell){if(!isP&&((a===s.i&&b===k)||(a===k&&b===s.j)))c='src';if(isP&&a===k&&b===s.j)c='src';if(a===s.i&&b===s.j)c=s.kind==='relax'?'upd':'cur'}
+   if(!isP&&(M[a][b]<0&&a===b||M[a][b]===-INF))c='neg';
+   if(chs.has(a+','+b)&&c!=='upd'&&c!=='cur'&&c!=='neg')c+=' ch';
+   if(!isP&&sel&&sel[0]===a&&sel[1]===b)c+=' sel';return c};
+  $('.md').innerHTML=hdr+V.map((v,a)=>`<tr><th class="${a===k?'kh':''}">${v}</th>${V.map((_,b)=>`<td class="${cls(a,b,false)}" data-c="${a},${b}">${f(M[a][b])}</td>`).join('')}</tr>`).join('');
+  $('.mp').innerHTML=hdr+V.map((v,a)=>`<tr><th class="${a===k?'kh':''}">${v}</th>${V.map((_,b)=>`<td class="${cls(a,b,true)}" data-c="${a},${b}">${s.P[a][b]==null?'–':V[s.P[a][b]]}</td>`).join('')}</tr>`).join('');
+  root.querySelectorAll('.mt td').forEach(td=>td.onclick=()=>{sel=td.dataset.c.split(',').map(Number);draw()});
+  $('.mtitle').innerHTML=k<0?'D<sup>(0)</sup>':s.kStart||cell?`D<sup>(${k})</sup> → D<sup>(${k+1})</sup> in place`:`D<sup>(${Math.min(k+1,n)})</sup>`;
+  if(sel){const [a,b]=sel,p=path(s.P,a,b,n),val=M[a][b];
+   $('.cap').innerHTML=`Selected <b>${V[a]}→${V[b]} = ${f(val)}</b>: `+(val===-INF?'−∞, because walks can loop around the negative cycle forever.':val===INF?'no path yet with the stops allowed so far.':a===b&&val===0?'the empty path.':p?`path <b>${nm(p)}</b>, read from Π.`:'Π describes a loop, not a simple path, because a negative cycle is involved.')}
+  else $('.cap').textContent='Click any cell of D to trace its path.';
+  $('.kk').textContent=k<0?'–':k>=n?'done':V[k];$('.kc').textContent=cell?`${V[s.i]}, ${V[s.j]}`:'–';$('.ku').textContent=s.upd;
+  $('.meter i').style.width=(k<0?0:s.end||s.check?100:(cell?(k*n*n+s.i*n+s.j+1):s.kEnd?(k+1)*n*n:k*n*n)/(n*n*n)*100)+'%';
+  [...$('.code').children].forEach((d,x)=>{const on=Array.isArray(s.line)?s.line.includes(x):s.line===x;d.className=on?(s.kind==='bad'?'hlb':'hl'):''});
+  const curH=s.kEnd?k+1:s.check||s.end?n:-1;
+  $('.hist').innerHTML=s.hist.map(h=>`<div class="hm${h.k===curH?' on':''}" data-k="${h.k}"><b>D<sup>(${h.k})</sup></b><table>${h.D.map((r,a)=>`<tr>${r.map((x,b)=>`<td class="${h.ch.some(c=>c[0]===a&&c[1]===b)?'ch':''}${a===b&&x<0?' n':''}">${f(x)}</td>`).join('')}</tr>`).join('')}</table></div>`).join('');
+  root.querySelectorAll('.hm').forEach(h=>h.onclick=()=>{stop();const kk=+h.dataset.k;go(kk===0?0:steps.findIndex(t=>t.kEnd&&t.k===kk-1))});
+  const m=$('.msg');m.innerHTML=s.msg;m.className='msg '+(s.kind||'');
+  $('[data-a=p]').disabled=$('[data-a=r]').disabled=i===0;$('[data-a=n]').disabled=$('[data-a=nk]').disabled=i===steps.length-1;
+ }
+ const go=x=>{i=Math.max(0,Math.min(steps.length-1,x));draw()};
+ function stop(){clearInterval(timer);timer=null;$('[data-a=pl]').textContent='Play'}
+ const play=()=>{stop();if(i>=steps.length-1)go(0);$('[data-a=pl]').textContent='Pause';timer=setInterval(()=>i>=steps.length-1?stop():go(i+1),+$('select').value)};
+ const nextK=()=>{let x=i+1;while(x<steps.length-1&&!(steps[x].kEnd||steps[x].check))x++;go(x)};
+ $('[data-a=n]').onclick=()=>{stop();go(i+1)};$('[data-a=p]').onclick=()=>{stop();go(i-1)};$('[data-a=r]').onclick=()=>{stop();go(0)};
+ $('[data-a=nk]').onclick=()=>{stop();nextK()};$('[data-a=pl]').onclick=()=>timer?stop():play();
+ rng.oninput=()=>{stop();go(+rng.value)};
+ root._key=e=>{if(e==='ArrowRight'){stop();go(i+1)}if(e==='ArrowLeft'){stop();go(i-1)}};
+ draw();
+}
+mount(document.getElementById('f1'),G1);mount(document.getElementById('f2'),G2);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button,.panel').forEach(x=>x.classList.remove('on'));
+ b.classList.add('on');document.getElementById(b.dataset.t).classList.add('on')});
+addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;const p=document.querySelector('.panel.on .stage');if(p&&p._key){if(['ArrowRight','ArrowLeft'].includes(e.key))e.preventDefault();p._key(e.key)}});
+</script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bellman–Ford visualizer</title>
+<style>
+:root{--bg:#f3f4ee;--card:#fff;--ink:#1b1d1a;--mut:#697064;--line:#dcded3;--line2:#aeb2a4;--acc:#3b6df0;--accbg:#e3ebfd;--ok:#14935b;--okbg:#d9f3e6;--cur:#d98a00;--curbg:#fdefc9;--bad:#d4403f;--badbg:#fbe3e2;--sh:0 1px 2px rgba(20,30,20,.06),0 6px 18px rgba(20,30,20,.06);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121411;--card:#1c1f1a;--ink:#eceee6;--mut:#9aa092;--line:#32362e;--line2:#667060;--acc:#7aa2ff;--accbg:#1b2744;--ok:#3fcf8a;--okbg:#143427;--cur:#f2b441;--curbg:#3b2e0e;--bad:#ff7777;--badbg:#401d1d;--sh:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 400px at 8% -5%,var(--accbg),transparent 60%),radial-gradient(800px 380px at 100% 0,var(--okbg),transparent 55%),var(--bg);background-attachment:fixed}
+main{max-width:1120px;margin:0 auto;padding:22px 16px 44px}
+h1{font-size:28px;margin:0;letter-spacing:-.02em;background:linear-gradient(90deg,var(--acc),var(--ok));-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.sub{color:var(--mut);margin:4px 0 16px}
+h4{margin:0 0 10px;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+h4 span{text-transform:none;letter-spacing:0;font-weight:500}
+.tabs{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:12px;margin-bottom:14px;box-shadow:var(--sh);flex-wrap:wrap}
+.tabs button{border:0;background:none;color:var(--mut);padding:8px 16px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:linear-gradient(135deg,var(--acc),var(--ok));color:#fff}
+.tabs button.neg.on{background:linear-gradient(135deg,var(--bad),var(--cur))}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:var(--sh)}
+.grid{display:flex;gap:14px;flex-wrap:wrap}.left{flex:1 1 600px;min-width:0}.right{flex:1 1 320px;min-width:0}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}.note ul,.note ol{margin:6px 0 0;padding-left:20px}.note li{margin-bottom:6px}
+svg{width:100%;height:auto;display:block}
+.e{fill:none;stroke:var(--line2);stroke-width:2;stroke-linecap:round;transition:stroke .25s,stroke-width .25s}
+.e.tent{stroke:var(--acc);stroke-width:2.6;stroke-dasharray:6 5}
+.e.tree{stroke:var(--ok);stroke-width:4.5}
+.e.relax{stroke:var(--ok);stroke-width:5}.e.no{stroke:var(--cur);stroke-width:5}.e.inf{stroke:var(--line2);stroke-width:5;stroke-dasharray:2 7}
+.e.bad,.e.cyc{stroke:var(--bad);stroke-width:5}
+.e.walk{stroke:var(--cur);stroke-width:4;stroke-dasharray:7 5}
+.mk-g,.mk-inf{fill:var(--line2)}.mk-tent{fill:var(--acc)}.mk-tree,.mk-relax{fill:var(--ok)}.mk-no,.mk-walk{fill:var(--cur)}.mk-bad,.mk-cyc{fill:var(--bad)}
+.pl{fill:var(--card);stroke:var(--line2);stroke-width:1.5;transition:all .25s}
+.wt{font-size:12.5px;font-weight:800;text-anchor:middle;dominant-baseline:middle;fill:var(--ink)}
+.wt.neg{fill:var(--bad)}
+.pl.relax,.pl.tree{fill:var(--ok);stroke:var(--ok)}.pl.no,.pl.walk{fill:var(--cur);stroke:var(--cur)}.pl.bad,.pl.cyc{fill:var(--bad);stroke:var(--bad)}.pl.tent{stroke:var(--acc)}
+.wt.on{fill:#fff}
+.nc{fill:var(--card);stroke:var(--line2);stroke-width:2.5;filter:drop-shadow(0 3px 4px rgba(0,0,0,.14));transition:all .25s}
+.nc.src{stroke:var(--ink);stroke-width:3.5}
+.nc.u{fill:var(--curbg);stroke:var(--cur)}.nc.v{fill:var(--accbg);stroke:var(--acc)}.nc.done{fill:var(--okbg);stroke:var(--ok)}.nc.neg{fill:var(--badbg);stroke:var(--bad)}
+.nl{font-size:17px;font-weight:800;text-anchor:middle;dominant-baseline:middle;fill:var(--ink)}
+.bd{fill:var(--card);stroke:var(--line2);stroke-width:1.2;transition:all .25s}.bd.f{fill:var(--acc);stroke:var(--acc)}.bd.ok{fill:var(--ok);stroke:var(--ok)}.bd.n{fill:var(--bad);stroke:var(--bad)}.bd.flash{fill:var(--cur);stroke:var(--cur)}
+.bt{font-size:11.5px;font-weight:800;text-anchor:middle;dominant-baseline:middle;fill:var(--mut)}.bt.on{fill:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:16px;height:0;border-top:3px solid;margin-right:5px;vertical-align:3px}
+.ctrl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+button.b{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:7px 13px;font:inherit;font-weight:600;cursor:pointer;box-shadow:var(--sh)}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b:disabled{opacity:.4;cursor:default}
+.ctrl input[type=range]{flex:1;min-width:110px;accent-color:var(--acc)}
+.ctrl select{padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.cnt{color:var(--mut);font-size:13px;min-width:80px;text-align:right}
+.msg{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:11px 14px;min-height:84px;box-shadow:var(--sh);margin-bottom:12px}
+.msg.relax,.msg.ok{border-left-color:var(--ok)}.msg.no{border-left-color:var(--cur)}.msg.inf{border-left-color:var(--line2)}.msg.bad,.msg.cyc{border-left-color:var(--bad)}
+.kpis{display:flex;gap:10px}.kpi{flex:1;text-align:center;background:var(--bg);border-radius:10px;padding:8px 4px}
+.kpi b{display:block;font-size:24px;line-height:1.15;letter-spacing:-.02em}.kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.meter{height:9px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .3s}
+.code{font:12.5px/1.75 ui-monospace,Menlo,Consolas,monospace}
+.code div{white-space:pre;padding:0 8px;border-radius:6px;overflow-x:auto;border-left:3px solid transparent;min-height:21px}
+.code div.hl{background:var(--curbg);border-left-color:var(--cur)}
+.code div.hlb{background:var(--badbg);border-left-color:var(--bad)}
+.el{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.ed{border:1.5px solid var(--line);border-radius:9px;padding:3px 8px;font:600 13px ui-monospace,Menlo,monospace;display:flex;justify-content:space-between;align-items:center;transition:all .2s}
+.ed small{color:var(--mut);font-weight:500;font-size:11px;margin-right:4px}
+.ed .w.neg{color:var(--bad)}
+.ed.cur{border-color:var(--cur);background:var(--curbg);box-shadow:0 0 0 3px var(--curbg)}
+.ed.rel{border-color:var(--ok)}.ed.rel::after{content:'✓';color:var(--ok);margin-left:4px}
+.ed.bad{border-color:var(--bad);background:var(--badbg)}.ed.cyc{border-color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:5px 7px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
+td.ch{background:var(--okbg);color:var(--ok);font-weight:800}
+tr.live td{background:var(--curbg)}tr.live td.ch{background:var(--okbg)}
+tr.extra td{color:var(--bad)}tr.extra td.ch{background:var(--badbg);color:var(--bad)}
+tr.truth td{font-weight:800;border-top:2px solid var(--ink)}tr.truth td.n{color:var(--bad)}
+tr.cur td{background:var(--curbg)}td.n{color:var(--bad);font-weight:800}
+.pt td,.pt th{font-family:ui-monospace,Menlo,monospace}.pt td:first-child{font-family:inherit;color:var(--mut);font-size:13px}
+.chg{animation:fl .9s}@keyframes fl{from{background:var(--curbg)}to{background:transparent}}
+td.good{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
+.proof{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Bellman–Ford</h1>
+<p class="sub">Single-source shortest paths that also work with negative edge weights. Relax every edge, |V| − 1 times, then check once more for a negative cycle. Step with the buttons, the slider or the arrow keys.</p>
+<div class="tabs"><button class="on" data-t="p1">1. Example run</button><button class="neg" data-t="p2">2. Negative cycle</button></div>
+
+<section class="panel on" id="p1">
+ <div class="card note"><p><b>Example.</b> The graph from CLRS (Figure 24.4), source <b>s</b>, with negative edges t→z (−4), x→t (−2) and y→x (−3), but no negative cycle. The edges are relaxed in the CLRS order shown on the right. Watch how the correct value spreads one edge further along each shortest path in every pass: z's shortest path s→y→x→t→z has 4 edges, so it is only settled in pass 4.</p></div>
+ <div id="b1"></div>
+ <div class="card note"><h4>Analysis</h4>
+  <ul>
+   <li><b>Running time Θ(VE).</b> Initialisation is Θ(V), there are V − 1 passes of E relaxations each, and the check is one more pass of E. Dijkstra with a binary heap is O((V + E) log V), so Bellman–Ford is slower, but it allows negative weights.</li>
+   <li><b>Why |V| − 1 passes are enough.</b> With no negative cycle, some shortest path to every vertex is <i>simple</i>, so it has at most V − 1 edges. <i>Path-relaxation property:</i> if a shortest path is v₀→v₁→…→v<sub>k</sub> and its edges are relaxed in that order, possibly with other relaxations in between, then d[v<sub>k</sub>] is correct afterwards. Pass i relaxes every edge, including the i-th edge of every path, so after pass i every vertex whose shortest path has ≤ i edges is correct.</li>
+   <li><b>Edge order only affects speed.</b> If the edges were listed in path order, a single pass would settle everything. In the CLRS order, z needs all four passes. Correctness never depends on the order.</li>
+   <li><b>Early exit.</b> If a whole pass changes nothing, no later pass can change anything either, so you can stop. The best case is then Θ(E).</li>
+   <li><b>Why Dijkstra fails here.</b> Dijkstra treats a vertex as final as soon as it is extracted. It finalises t at 6 before it finds the cheaper detour through the −3 and −2 edges. Bellman–Ford never treats any value as final until all passes are done.</li>
+   <li><b>Undirected graphs.</b> A negative undirected edge {u, v} acts as the 2-cycle u→v→u, which is already a negative cycle.</li>
+  </ul>
+  <table style="margin-top:10px"><tr><th></th><th>Dijkstra (binary heap)</th><th>Bellman–Ford</th></tr>
+   <tr><td>Negative edge weights</td><td class="bad">Not allowed</td><td class="good">Allowed</td></tr>
+   <tr><td>Detects negative cycles</td><td class="bad">No</td><td class="good">Yes</td></tr>
+   <tr><td>Time</td><td>O((V + E) log V)</td><td>Θ(VE)</td></tr>
+   <tr><td>Approach</td><td>Greedy: extract-min and finalise</td><td>Dynamic programming over path length</td></tr></table>
+ </div>
+</section>
+
+<section class="panel" id="p2">
+ <div class="card note"><p><b>Example.</b> The cycle <b>B→C→D→B</b> costs 3 + (−6) + 2 = <b style="color:var(--bad)">−1</b>, and it is reachable from the source A. The V − 1 passes run as usual, but the values on and after the cycle never settle. The check pass catches this. Keep stepping after the detection to see how the cycle itself is found and which vertices are affected.</p></div>
+ <div id="b2"></div>
+ <div class="card note"><h4>Why the check is correct</h4>
+  <ul>
+   <li><b>No negative cycle ⇒ check passes.</b> After V − 1 passes every d[v] equals the true distance δ(s, v). True distances satisfy the triangle inequality δ(s, v) ≤ δ(s, u) + w(u, v), so no edge can be relaxed.</li>
+   <li><b>Negative cycle ⇒ check fails.</b> Let v₀→v₁→…→v<sub>k</sub> = v₀ be a reachable cycle with Σ w(v<sub>i−1</sub>, v<sub>i</sub>) &lt; 0. Suppose no edge could be relaxed, so d[v<sub>i</sub>] ≤ d[v<sub>i−1</sub>] + w(v<sub>i−1</sub>, v<sub>i</sub>) for every i.
+    <div class="proof">Sum around the cycle: Σ d[v<sub>i</sub>] ≤ Σ d[v<sub>i−1</sub>] + Σ w(v<sub>i−1</sub>, v<sub>i</sub>). Each vertex appears once in both sums of d, so they cancel: 0 ≤ Σ w. That contradicts the cycle being negative, so at least one cycle edge must still relax.</div></li>
+   <li><b>Finding the cycle.</b> Take the edge (u, v) that still relaxes and set π[v] ← u. Walking back along π for |V| steps from v must land inside the cycle, because the predecessor chain cannot have more than |V| distinct vertices. From there, follow π until you come back to the start.</li>
+   <li><b>Who is affected.</b> Exactly the vertices reachable <i>from</i> the cycle have distance −∞. Others keep correct finite distances: here A and F.</li>
+   <li><b>Where this matters.</b> Currency arbitrage: give each exchange rate r the weight −log r, and a negative cycle is a profitable loop of trades. Distance-vector routing (RIP) uses Bellman–Ford updates and suffers the related "count to infinity" problem.</li>
+  </ul></div>
+</section>
+</main>
+
+<script>
+const NS='http://www.w3.org/2000/svg',INF=Infinity;
+const f=x=>x===INF?'∞':x===-INF?'−∞':String(x).replace('-','−');
+const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const CODE=['BELLMAN-FORD(G, w, s):','  for each vertex v: d[v] ← ∞;  π[v] ← NIL','  d[s] ← 0','  for i ← 1 to |V| − 1:','    for each edge (u, v) ∈ E:','      if d[u] + w(u, v) < d[v]:','        d[v] ← d[u] + w(u, v);  π[v] ← u','  for each edge (u, v) ∈ E:          // check','    if d[u] + w(u, v) < d[v]:','      return FALSE   // negative cycle','  return TRUE'];
+
+const G1={s:'s',view:'0 0 600 420',badge:{y:'left',z:'right'},
+ nodes:{s:[70,200],t:[270,80],x:[510,80],y:[270,320],z:[510,320]},
+ edges:[['t','x',5],['t','y',8],['t','z',-4],['x','t',-2],['y','x',-3],['y','z',9],['z','x',7],['z','s',2],['s','t',6],['s','y',7]],
+ bend:{'z>s':-230}};
+const G2={s:'A',view:'0 0 640 400',
+ nodes:{A:[70,170],B:[250,170],C:[440,70],D:[440,290],E:[600,290],F:[250,340]},
+ edges:[['A','B',2],['B','C',3],['C','D',-6],['D','B',2],['D','E',4],['A','F',5]],bend:{},badge:{D:'bottom'}};
+
+function pathTo(p,v){const r=[];for(let x=v,g=0;x!=null&&g<20;x=p[x],g++)r.unshift(x);return r}
+function dijkstra(G){const V=Object.keys(G.nodes),d={},done=new Set();V.forEach(v=>d[v]=INF);d[G.s]=0;
+ while(done.size<V.length){let u=null;V.forEach(v=>{if(!done.has(v)&&d[v]<INF&&(u==null||d[v]<d[u]))u=v});if(u==null)break;done.add(u);
+  G.edges.forEach(([a,b,w])=>{if(a===u&&!done.has(b)&&d[u]+w<d[b])d[b]=d[u]+w})}return d}
+
+function run(G){
+ const V=Object.keys(G.nodes),E=G.edges,n=V.length,s=G.s,d={},p={},steps=[],rows=[];let pass=0,relax=0,rel=[],ch=[];
+ V.forEach(v=>{d[v]=INF;p[v]=null});
+ const snap=o=>steps.push({d:{...d},p:{...p},pass,relax,rel:[...rel],ch:[...ch],rows:rows.map(r=>({...r,d:{...r.d}})),...o});
+ snap({line:1,msg:'Initialise: every distance is ∞ and every predecessor π is NIL.'});
+ d[s]=0;ch=[s];snap({line:2,msg:`Set d[${s}] = 0. Nothing else is known yet.`});
+ rows.push({label:'init',d:{...d},ch:[s]});
+ for(pass=1;pass<n;pass++){
+  rel=[];ch=[];
+  snap({line:3,live:true,msg:`<b>Pass ${pass} of ${n-1}.</b> Relax all ${E.length} edges, in the fixed order shown on the right.`});
+  E.forEach(([u,v,w],j)=>{
+   if(d[u]===INF){snap({line:5,ei:j,kind:'inf',live:true,msg:`Edge ${u}→${v} (${f(w)}): d[${u}] = ∞, so ${u} has not been reached yet. Nothing to relax.`});return}
+   const c=d[u]+w;
+   if(c<d[v]){const o=d[v];d[v]=c;p[v]=u;relax++;rel.push(j);if(!ch.includes(v))ch.push(v);
+    snap({line:6,ei:j,kind:'relax',live:true,msg:`Edge ${u}→${v} (${f(w)}): d[${u}] + w = ${f(d[u])} + ${f(w)} = ${f(c)} &lt; d[${v}] = ${f(o)}. <b>Relax</b>: d[${v}] ← ${f(c)}, π[${v}] ← ${u}.`})}
+   else snap({line:5,ei:j,kind:'no',live:true,msg:`Edge ${u}→${v} (${f(w)}): d[${u}] + w = ${f(d[u])} + ${f(w)} = ${f(c)} ≥ d[${v}] = ${f(d[v])}. No improvement.`});
+  });
+  rows.push({label:'pass '+pass,d:{...d},ch:[...ch]});
+  snap({line:3,passEnd:true,kind:ch.length?'':'ok',msg:ch.length?`Pass ${pass} done: ${ch.length} distance${ch.length>1?'s':''} improved (${ch.join(', ')}).`+(pass<n-1?` Start pass ${pass+1}.`:''):`Pass ${pass} done: nothing changed. Every later pass would also change nothing, so an early-exit version could stop here.`});
+ }
+ pass='check';rel=[];ch=[];
+ snap({line:7,msg:`All |V| − 1 = ${n-1} passes are done. If no negative cycle is reachable from ${s}, every distance is now final. <b>Check:</b> try each edge one more time.`});
+ let bad=null;
+ for(let j=0;j<E.length;j++){const [u,v,w]=E[j];
+  if(d[u]!==INF&&d[u]+w<d[v]){bad=j;snap({line:9,ei:j,kind:'bad',msg:`Edge ${u}→${v} (${f(w)}): d[${u}] + w = ${f(d[u])} + ${f(w)} = ${f(d[u]+w)} &lt; d[${v}] = ${f(d[v])}. This edge <b>can still be relaxed</b> after ${n-1} passes, so a negative cycle is reachable from ${s}. Return FALSE.`});break}
+  snap({line:8,ei:j,kind:d[u]===INF?'inf':'no',msg:`Edge ${u}→${v} (${f(w)}): `+(d[u]===INF?`d[${u}] = ∞, skip.`:`${f(d[u])} + ${f(w)} = ${f(d[u]+w)} ≥ d[${v}] = ${f(d[v])}. OK.`)})}
+ if(bad==null){
+  const dj=dijkstra(G),diff=V.filter(v=>dj[v]!==d[v]);
+  const paths=V.filter(v=>v!==s).map(v=>`${v} = ${f(d[v])} via ${pathTo(p,v).join('→')}`).join('; ');
+  snap({line:10,end:true,tree:true,kind:'ok',msg:`No edge can be relaxed, so there is no negative cycle. Return TRUE. Shortest paths: ${paths}.`+(diff.length?` <br><b>Compare:</b> Dijkstra on this graph would report ${diff.map(v=>`${v} = ${f(dj[v])}`).join(' and ')}, which is wrong, because it finalises vertices before seeing the negative edges.`:'')});
+  return steps}
+ const [bu,bv]=E[bad];
+ p[bv]=bu;let x=bv;const walk=[x];for(let k=0;k<n;k++){x=p[x];walk.push(x)}
+ const wEdges=[];for(let k=0;k<walk.length-1;k++){const j=E.findIndex(e=>e[0]===walk[k+1]&&e[1]===walk[k]);if(j>=0&&!wEdges.includes(j))wEdges.push(j)}
+ snap({line:-1,walk:wEdges,walkV:walk,kind:'no',msg:`<b>Finding the cycle.</b> Set π[${bv}] ← ${bu}, then follow π back |V| = ${n} times from ${bv}: ${walk.join(' ← ')}. A chain of predecessors cannot visit more than |V| distinct vertices, so after |V| steps we must be inside the cycle, at <b>${x}</b>.`});
+ const cyc=[x];for(let y=p[x];y!==x;y=p[y])cyc.push(y);cyc.reverse();
+ const cE=cyc.map((a,k)=>E.findIndex(e=>e[0]===a&&e[1]===cyc[(k+1)%cyc.length])),sum=cE.reduce((a,j)=>a+E[j][2],0);
+ snap({line:-1,cyc:cE,kind:'cyc',msg:`Follow π from ${x} until it returns to ${x}: the cycle is <b>${[...cyc,cyc[0]].join(' → ')}</b> with total weight ${cE.map((j,k)=>{const w=E[j][2];return k===0?f(w):(w<0?' − '+(-w):' + '+w)}).join('')} = <b>${f(sum)}</b>. Each lap makes every path through it ${f(-sum)} cheaper.`});
+ const neg=new Set(cyc),q=[...cyc];while(q.length){const u=q.shift();E.forEach(([a,b])=>{if(a===u&&!neg.has(b)){neg.add(b);q.push(b)}})}
+ const dd={...d};for(let k=1;k<=3;k++){const c=[];E.forEach(([u,v,w])=>{if(dd[u]!==INF&&dd[u]+w<dd[v]){dd[v]=dd[u]+w;if(!c.includes(v))c.push(v)}});rows.push({label:`pass ${n-1+k} (extra)`,d:{...dd},ch:c,extra:true})}
+ const truth={};V.forEach(v=>truth[v]=neg.has(v)?-INF:d[v]);rows.push({label:'true distance',d:truth,ch:[],truth:true});
+ const ok=V.filter(v=>!neg.has(v));
+ snap({line:-1,cyc:cE,neg:[...neg],end:true,kind:'cyc',msg:`Everything reachable from the cycle (${[...neg].sort().join(', ')}) has true distance <b>−∞</b>: there is no shortest path, only ever cheaper walks. ${ok.join(' and ')} cannot be reached from the cycle, so ${ok.map(v=>`${v} = ${f(d[v])}`).join(' and ')} are still correct. The red rows in the pass table show that extra passes would keep lowering the values forever.`});
+ return steps;
+}
+
+function mount(root,G){
+ const steps=run(G),V=Object.keys(G.nodes),E=G.edges,id=root.id;let i=0,timer=null,last=null;
+ root.innerHTML=`<div class="grid"><div class="left">
+  <div class="card"><svg viewBox="${G.view}"><defs></defs><g class="E"></g><g class="N"></g></svg>
+   <div class="legend"><span><i style="border-color:var(--ok)"></i>relaxed / shortest-path tree</span><span><i style="border-color:var(--cur)"></i>checked, no change</span><span><i style="border-color:var(--acc);border-top-style:dashed"></i>current π edge</span><span><i style="border-color:var(--bad)"></i>negative cycle</span></div></div>
+  <div class="ctrl"><button class="b" data-a="r">⏮</button><button class="b" data-a="p">◀ Back</button><button class="b p" data-a="n">Next ▶</button><button class="b" data-a="np">Next pass ⏭</button><button class="b" data-a="pl">Play</button><input type="range" min="0" value="0"><select><option value="1500">Slow</option><option value="850" selected>Normal</option><option value="350">Fast</option></select><span class="cnt"></span></div>
+  <div class="msg"></div>
+  <div class="card"><h4>Pass table <span>distances after each pass; green = improved in that pass</span></h4><table class="pt"></table></div>
+ </div><div class="right">
+  <div class="card"><h4>Progress</h4><div class="kpis"><div class="kpi"><b class="kp">–</b><span>pass</span></div><div class="kpi"><b class="ke">–</b><span>edge</span></div><div class="kpi"><b class="kr">0</b><span>relaxations</span></div></div><div class="meter"><i></i></div></div>
+  <div class="card"><h4>Pseudocode</h4><div class="code">${CODE.map(l=>`<div>${l.replace(/</g,'&lt;')}</div>`).join('')}</div></div>
+  <div class="card"><h4>Edge order <span>|E| = ${E.length}</span></h4><div class="el">${E.map(([u,v,w],j)=>`<div class="ed"><span><small>${j+1}</small>${u}→${v}</span><span class="w${w<0?' neg':''}">${f(w)}</span></div>`).join('')}</div></div>
+  <div class="card"><h4>d and π</h4><table class="dt"><tr><th>v</th><th>d[v]</th><th>π[v]</th></tr>${V.map(v=>`<tr><td><b>${v}</b></td><td></td><td></td></tr>`).join('')}</table></div>
+ </div></div>`;
+ const $=s=>root.querySelector(s),defs=$('defs'),rng=$('input[type=range]'),R=24;
+ ['g','tent','tree','relax','no','inf','bad','cyc','walk'].forEach(k=>defs.innerHTML+=`<marker id="${id}-m-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-${k}" d="M0 0L10 5L0 10z"/></marker>`);
+ const has=(a,b)=>E.some(e=>e[0]===a&&e[1]===b);
+ const EL=E.map(([u,v,w])=>{
+  const [x1,y1]=G.nodes[u],[x2,y2]=G.nodes[v],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L;
+  const b=G.bend[u+'>'+v]??(has(v,u)?24:0),cx=(x1+x2)/2+nx*b,cy=(y1+y2)/2+ny*b;
+  const u1=[cx-x1,cy-y1],l1=Math.hypot(...u1),u2=[x2-cx,y2-cy],l2=Math.hypot(...u2);
+  const sx=x1+u1[0]/l1*R,sy=y1+u1[1]/l1*R,ex=x2-u2[0]/l2*(R+3),ey=y2-u2[1]/l2*(R+3);
+  const path=el('path',{d:`M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}`,class:'e'}),lx=.25*sx+.5*cx+.25*ex,ly=.25*sy+.5*cy+.25*ey;
+  const pl=el('rect',{x:lx-16,y:ly-10,width:32,height:20,rx:10,class:'pl'}),t=el('text',{x:lx,y:ly+1,class:'wt'+(w<0?' neg':'')});t.textContent=f(w);
+  $('.E').append(path,pl,t);return{path,pl,t,neg:w<0}});
+ const NE={};V.forEach(v=>{const [x,y]=G.nodes[v],g=el('g',{}),c=el('circle',{cx:x,cy:y,r:R,class:'nc'}),l=el('text',{x,y:y+1,class:'nl'}),pos=(G.badge||{})[v]||'top',[bx,by]=pos==='top'?[x,y-R-14]:pos==='bottom'?[x,y+R+14]:pos==='left'?[x-R-24,y]:[x+R+24,y],b=el('rect',{x:bx-19,y:by-9,width:38,height:17,rx:8.5,class:'bd'}),bt=el('text',{x:bx,y:by,class:'bt'});
+  l.textContent=v;g.append(c,l,b,bt);$('.N').append(g);NE[v]={c,b,bt}});
+ const setE=(j,k)=>{const e=EL[j];e.path.setAttribute('class','e '+k);e.path.setAttribute('marker-end',`url(#${id}-m-${k||'g'})`);
+  e.pl.setAttribute('class','pl '+k);e.t.setAttribute('class','wt'+(e.neg?' neg':'')+(['relax','no','bad','cyc','walk','tree'].includes(k)?' on':''))};
+ function draw(){
+  const s=steps[i],neg=new Set(s.neg||[]),cyc=new Set(s.cyc||[]),walk=new Set(s.walk||[]),cur=s.ei!=null?E[s.ei]:null;
+  rng.max=steps.length-1;rng.value=i;$('.cnt').textContent=`Step ${i} / ${steps.length-1}`;
+  E.forEach(([u,v],j)=>{let k='';
+   if(s.ei===j)k=s.kind;else if(cyc.has(j))k='cyc';else if(walk.has(j))k='walk';else if(s.p[v]===u)k=s.tree?'tree':'tent';
+   setE(j,k)});
+  V.forEach(v=>{const o=NE[v];let k='';
+   if(neg.has(v))k='neg';else if(s.tree)k='done';else if(cur&&cur[0]===v)k='u';else if(cur&&cur[1]===v)k='v';else if(s.walkV&&s.walkV.at(-1)===v)k='u';
+   o.c.setAttribute('class','nc'+(v===G.s?' src':'')+(k?' '+k:''));
+   const val=neg.has(v)?-INF:s.d[v],changed=last&&last.d[v]!==s.d[v]&&steps.indexOf(last)===i-1;
+   o.b.setAttribute('class','bd '+(neg.has(v)?'n':changed?'flash':s.tree?'ok':val!==INF?'f':''));
+   o.bt.setAttribute('class','bt'+(val!==INF?' on':''));o.bt.textContent=f(val)});
+  // kpis
+  $('.kp').textContent=s.pass==='check'?'check':s.pass===0?'–':`${s.pass}/${V.length-1}`;
+  $('.ke').textContent=s.ei!=null?`${s.ei+1}/${E.length}`:'–';$('.kr').textContent=s.relax;
+  const tot=(V.length-1)*E.length,done=s.pass==='check'?tot:s.pass===0?0:(s.pass-1)*E.length+(s.ei!=null?s.ei+1:s.passEnd?E.length:0);
+  $('.meter i').style.width=done/tot*100+'%';
+  // code
+  [...$('.code').children].forEach((d,k)=>{d.className=k===s.line?(s.kind==='bad'?'hlb':'hl'):''});
+  // edges list
+  [...$('.el').children].forEach((d,j)=>d.className='ed'+(s.ei===j?(s.kind==='bad'?' bad':' cur'):'')+(s.rel.includes(j)?' rel':'')+(cyc.has(j)?' cyc':''));
+  // d table
+  [...$('.dt').rows].slice(1).forEach((r,k)=>{const v=V[k],val=neg.has(v)?-INF:s.d[v];r.className=cur&&cur[1]===v?'cur':'';
+   const old=r.cells[1].textContent;r.cells[1].textContent=f(val);r.cells[1].className=val===-INF?'n':'';
+   if(last&&old!==f(val)){r.cells[1].classList.add('chg')}
+   r.cells[2].textContent=s.p[v]||'NIL'});
+  // pass table
+  const rows=[...s.rows];if(s.live)rows.push({label:`pass ${s.pass} …`,d:s.d,ch:s.ch,live:true});
+  $('.pt').innerHTML=`<tr><th></th>${V.map(v=>`<th>${v}</th>`).join('')}</tr>`+rows.map(r=>`<tr class="${r.live?'live':r.extra?'extra':r.truth?'truth':''}"><td>${r.label}</td>${V.map(v=>`<td class="${r.ch.includes(v)?'ch':''}${r.d[v]===-INF?' n':''}">${f(r.d[v])}</td>`).join('')}</tr>`).join('');
+  const m=$('.msg');m.innerHTML=s.msg;m.className='msg '+(s.kind||'');
+  $('[data-a=p]').disabled=$('[data-a=r]').disabled=i===0;$('[data-a=n]').disabled=$('[data-a=np]').disabled=i===steps.length-1;
+  last=s;
+ }
+ const go=k=>{i=Math.max(0,Math.min(steps.length-1,k));draw()};
+ const stop=()=>{clearInterval(timer);timer=null;$('[data-a=pl]').textContent='Play'};
+ const play=()=>{stop();if(i>=steps.length-1)go(0);$('[data-a=pl]').textContent='Pause';timer=setInterval(()=>i>=steps.length-1?stop():go(i+1),+$('select').value)};
+ const nextPass=()=>{let k=i+1;while(k<steps.length-1&&!(steps[k].passEnd||steps[k].line===7||steps[k].kind==='bad'||steps[k].line===-1))k++;go(k)};
+ $('[data-a=n]').onclick=()=>{stop();go(i+1)};$('[data-a=p]').onclick=()=>{stop();go(i-1)};$('[data-a=r]').onclick=()=>{stop();go(0)};
+ $('[data-a=np]').onclick=()=>{stop();nextPass()};$('[data-a=pl]').onclick=()=>timer?stop():play();
+ rng.oninput=()=>{stop();go(+rng.value)};
+ root._key=e=>{if(e==='ArrowRight'){stop();go(i+1)}if(e==='ArrowLeft'){stop();go(i-1)}};
+ draw();
+}
+mount(document.getElementById('b1'),G1);mount(document.getElementById('b2'),G2);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button,.panel').forEach(x=>x.classList.remove('on'));
+ b.classList.add('on');document.getElementById(b.dataset.t).classList.add('on')});
+addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;const p=document.querySelector('.panel.on [id^=b]');if(p&&p._key)p._key(e.key)});
+</script>
+</body>
+</html>

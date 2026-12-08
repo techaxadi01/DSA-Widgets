@@ -1,8 +1,122 @@
 // DSA Interactive Hub - Widgets Data Manifest
-// Generated on: 2026-12-04 19:09:08
+// Generated on: 2026-12-08 10:33:59
 // DO NOT EDIT DIRECTLY: Run 'update_widgets.py' or 'update-widgets.bat' to re-index!
 
 const DSA_WIDGETS = [
+  {
+    "id": "knapsack_visualizer",
+    "filename": "widgets/knapsack_visualizer.html",
+    "title": "Knapsack visualizer",
+    "subtitle": "Knapsack",
+    "stamp": "DYNAMIC PROGRAMMING",
+    "category": "Dynamic Programming",
+    "categoryIcon": "🧩",
+    "categoryColor": "#9d4edd",
+    "description": "Let r i = v i /w i . Suppose some packing leaves out part of a high-ratio item i but carries part of a lower-ratio item j. Move ε units of weight from j to i. The load stays the same and the value cha...",
+    "tags": [
+      "Dynamic Programming",
+      "Pointers",
+      "Sorting",
+      "Visual Sim"
+    ],
+    "sizeKb": 42.8,
+    "linesCount": 451,
+    "estimatedMinutes": 10,
+    "lastModified": "Dec 8, 2026",
+    "timestamp": 1796705591,
+    "subfolder": ""
+  },
+  {
+    "id": "bellman_ford_visualizer",
+    "filename": "widgets/bellman_ford_visualizer.html",
+    "title": "Bellman",
+    "subtitle": "Ford visualizer",
+    "stamp": "Ford visualizer",
+    "category": "Trees & Graphs",
+    "categoryIcon": "🌲",
+    "categoryColor": "#81b29a",
+    "description": "Single-source shortest paths that also work with negative edge weights. Relax every edge, |V| − 1 times, then check once more for a negative cycle. Step with the buttons, the slider or the arrow keys.",
+    "tags": [
+      "Dynamic Memory",
+      "Pointers",
+      "Trees & Graphs",
+      "Two Pointers"
+    ],
+    "sizeKb": 27.1,
+    "linesCount": 268,
+    "estimatedMinutes": 5,
+    "lastModified": "Dec 8, 2026",
+    "timestamp": 1796705585,
+    "subfolder": ""
+  },
+  {
+    "id": "priority_queue_visualizer",
+    "filename": "widgets/priority_queue_visualizer.html",
+    "title": "Priority queue visualizer",
+    "subtitle": "Priority queues",
+    "stamp": "STACKS & QUEUES",
+    "category": "Stacks & Queues",
+    "categoryIcon": "🥞",
+    "categoryColor": "#f2cc8f",
+    "description": "Same interface, two implementations. Run operations and compare how many comparisons and moves each one costs.",
+    "tags": [
+      "Dynamic Memory",
+      "Pointers",
+      "Sorting",
+      "Stacks & Queues"
+    ],
+    "sizeKb": 25.4,
+    "linesCount": 265,
+    "estimatedMinutes": 5,
+    "lastModified": "Dec 8, 2026",
+    "timestamp": 1796705575,
+    "subfolder": ""
+  },
+  {
+    "id": "floyd_warshall_visualizer",
+    "filename": "widgets/floyd_warshall_visualizer.html",
+    "title": "Floyd",
+    "subtitle": "Warshall visualizer",
+    "stamp": "Warshall visualizer",
+    "category": "Trees & Graphs",
+    "categoryIcon": "🌲",
+    "categoryColor": "#81b29a",
+    "description": "This is the graph from CLRS (Figure 25.1): 5 vertices and 9 edges. Two edges are negative (1→5 = −4 and 4→3 = −5), and there is no negative cycle.",
+    "tags": [
+      "Pointers",
+      "Trees & Graphs",
+      "Visual Sim"
+    ],
+    "sizeKb": 28.3,
+    "linesCount": 292,
+    "estimatedMinutes": 5,
+    "lastModified": "Dec 8, 2026",
+    "timestamp": 1796705570,
+    "subfolder": ""
+  },
+  {
+    "id": "greedy_knapsack_visualizer",
+    "filename": "widgets/greedy_knapsack_visualizer.html",
+    "title": "Greedy knapsack visualizer",
+    "subtitle": "Greedy knapsack",
+    "stamp": "DYNAMIC PROGRAMMING",
+    "category": "Dynamic Programming",
+    "categoryIcon": "🧩",
+    "categoryColor": "#9d4edd",
+    "description": "A knapsack holds weight W. Each item has a value v and a weight w. Greedy sorts the items by one rule and packs them in that order. Step through with the buttons, the slider or the arrow keys.",
+    "tags": [
+      "Dynamic Programming",
+      "Pointers",
+      "Sorting",
+      "Visual Sim"
+    ],
+    "sizeKb": 31.6,
+    "linesCount": 335,
+    "estimatedMinutes": 10,
+    "lastModified": "Dec 8, 2026",
+    "timestamp": 1796705558,
+    "subfolder": ""
+  },
   {
     "id": "0__me_DSA_Lab_7_and_Lab_8_Walkthrough",
     "filename": "widgets/0. Me/DSA Lab 7 and Lab 8 Walkthrough.html",
@@ -114,29 +228,6 @@ const DSA_WIDGETS = [
     "lastModified": "Nov 25, 2026",
     "timestamp": 1795614039,
     "subfolder": "0. Me"
-  },
-  {
-    "id": "priority_queue_visualizer",
-    "filename": "widgets/priority_queue_visualizer.html",
-    "title": "Priority queue visualizer",
-    "subtitle": "Priority queues",
-    "stamp": "STACKS & QUEUES",
-    "category": "Stacks & Queues",
-    "categoryIcon": "🥞",
-    "categoryColor": "#f2cc8f",
-    "description": "Same interface, two implementations. Run operations and compare how many comparisons and moves each one costs.",
-    "tags": [
-      "Dynamic Memory",
-      "Pointers",
-      "Sorting",
-      "Stacks & Queues"
-    ],
-    "sizeKb": 25.4,
-    "linesCount": 265,
-    "estimatedMinutes": 5,
-    "lastModified": "Nov 19, 2026",
-    "timestamp": 1795100132,
-    "subfolder": ""
   },
   {
     "id": "bst-visualizer",

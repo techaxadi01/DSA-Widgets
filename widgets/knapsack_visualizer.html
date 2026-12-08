@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knapsack visualizer</title>
+<style>
+:root{--bg:#f3f4ee;--card:#fff;--ink:#1b1d1a;--mut:#697064;--line:#dcded3;--line2:#aeb2a4;--acc:#3b6df0;--accbg:#e3ebfd;--ok:#14935b;--okbg:#d9f3e6;--cur:#d98a00;--curbg:#fdefc9;--bad:#d4403f;--badbg:#fbe3e2;--pur:#8a4fd6;--purbg:#efe6fb;--sh:0 1px 2px rgba(20,30,20,.06),0 4px 14px rgba(20,30,20,.06);--top:58px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121411;--card:#1c1f1a;--ink:#eceee6;--mut:#9aa092;--line:#32362e;--line2:#667060;--acc:#7aa2ff;--accbg:#1b2744;--ok:#3fcf8a;--okbg:#143427;--cur:#f2b441;--curbg:#3b2e0e;--bad:#ff7777;--badbg:#401d1d;--pur:#b58cff;--purbg:#2a1f3d;--sh:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35);color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 400px at 8% -5%,var(--accbg),transparent 60%),radial-gradient(800px 380px at 100% 0,var(--okbg),transparent 55%),var(--bg);background-attachment:fixed;overflow:hidden}
+.top{height:var(--top);display:flex;align-items:center;gap:16px;padding:0 16px;max-width:1600px;margin:0 auto}
+h1{font-size:22px;margin:0;letter-spacing:-.02em;background:linear-gradient(90deg,var(--acc),var(--ok));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.tabs{display:inline-flex;gap:3px;background:var(--card);border:1px solid var(--line);padding:3px;border-radius:11px;box-shadow:var(--sh)}
+.tabs button{border:0;background:none;color:var(--mut);padding:6px 14px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:linear-gradient(135deg,var(--acc),var(--ok));color:#fff}
+.tabs button.t2.on{background:linear-gradient(135deg,var(--pur),var(--acc))}
+.hint{margin-left:auto;color:var(--mut);font-size:12.5px;text-align:right}
+.panel{display:none}.panel.on{display:block}
+.stage{height:calc(100vh - var(--top));min-height:540px;display:grid;gap:10px;padding:0 16px 12px;max-width:1600px;margin:0 auto}
+.s1{grid-template-columns:1.05fr 1fr .95fr;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"items items side" "bag chart side" "bot bot bot"}
+.s2{grid-template-columns:1.05fr 1fr .95fr;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"tbl tbl side" "itm cell side" "bot bot bot"}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:10px 12px;box-shadow:var(--sh);min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;flex:none}
+.hd>b{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.hd .cp{font-size:12px;color:var(--mut);font-weight:500;text-transform:none;letter-spacing:0}
+.seg{display:inline-flex;gap:2px;background:var(--bg);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;color:var(--mut);padding:3px 9px;border-radius:7px;font:600 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* items (tab 1) */
+.strip{display:flex;gap:8px}
+.it{position:relative;flex:1 1 0;min-width:0;max-width:132px;border:2px solid var(--line);border-radius:11px;padding:0 0 6px;background:var(--card);overflow:hidden;transition:border-color .25s,opacity .25s,box-shadow .25s}
+.it .sw{height:6px}
+.it .nm{font-size:20px;font-weight:800;text-align:center;line-height:1.15;margin-top:3px}
+.it .rk{position:absolute;top:9px;left:7px;font-size:11px;font-weight:700;color:var(--mut)}
+.it .rows{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:1px 8px 0}
+.it .rows div{display:flex;justify-content:space-between;border-radius:5px;padding:0 4px;margin:0 -4px}
+.it .rows div.k{background:var(--accbg);color:var(--acc);font-weight:700}
+.it .wb{height:5px;margin:5px 8px 0;background:var(--line);border-radius:4px;overflow:hidden}.it .wb i{display:block;height:100%}
+.it .tag{font-size:11px;font-weight:700;text-align:center;margin-top:4px;min-height:16px;white-space:nowrap}
+.it.cur{border-color:var(--cur);box-shadow:0 0 0 3px var(--curbg)}
+.it.take{border-color:var(--ok)}.it.take .tag{color:var(--ok)}
+.it.part{border-color:var(--ok);border-style:dashed}.it.part .tag{color:var(--ok)}
+.it.skip{opacity:.5;border-color:var(--bad)}.it.skip .tag{color:var(--bad)}
+/* knapsack bar */
+.bag{position:relative;height:clamp(40px,6.5vh,64px);border:2.5px solid var(--ink);border-radius:11px;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--u) - 1px),var(--line) calc(var(--u) - 1px) var(--u));overflow:hidden;flex:none}
+.sg{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;border-right:2px solid var(--card);transition:width .45s cubic-bezier(.2,.8,.2,1),left .45s;white-space:nowrap;overflow:hidden}
+.sg.part{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px)}
+.sg.new{animation:drop .5s ease-out}@keyframes drop{from{transform:translateY(-70%);opacity:.2}to{transform:none;opacity:1}}
+.pv{position:absolute;top:4px;bottom:4px;border:2px dashed var(--acc);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--acc);background:var(--accbg);white-space:nowrap;overflow:hidden}
+.pv.no{border-color:var(--bad);color:var(--bad);background:repeating-linear-gradient(45deg,var(--badbg) 0 7px,transparent 7px 14px)}
+.scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-top:2px;flex:none}
+.kpis{display:flex;gap:8px;margin-top:10px;flex:none}.kpi{flex:1;text-align:center;background:var(--bg);border-radius:10px;padding:6px 4px}
+.kpi b{display:block;font-size:clamp(18px,2.6vh,26px);line-height:1.15;letter-spacing:-.02em}.kpi span{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.kpi b.g{color:var(--ok)}
+.rules{margin-top:10px;display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;font-size:12.5px;flex:none}
+.rules .tr{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.rules .tr i{display:block;height:100%;border-radius:6px}
+.rules span.on{font-weight:800}.rules b{text-align:right;font-variant-numeric:tabular-nums}
+/* chart */
+.cw{flex:1;min-height:0;position:relative}.cw svg{position:absolute;inset:0;width:100%;height:100%}
+.ax{stroke:var(--line2);stroke-width:1}.gl{stroke:var(--line);stroke-width:1}.tk{font-size:11px;fill:var(--mut)}
+polyline.cv{fill:none;stroke-width:2;stroke-dasharray:5 5;opacity:.6}polyline.cv.on{stroke-width:3.5;stroke-dasharray:none;opacity:1}
+.s-ratio{stroke:var(--ok);fill:var(--ok)}.s-value{stroke:var(--acc);fill:var(--acc)}.s-weight{stroke:var(--cur);fill:var(--cur)}
+.cl{font-size:12px;font-weight:700;stroke:none}
+/* side panel with inner tabs */
+.itabs{display:flex;gap:2px;background:var(--bg);padding:3px;border-radius:9px;margin-bottom:8px;flex:none}
+.itabs button{flex:1;border:0;background:none;color:var(--mut);padding:4px 6px;border-radius:7px;font:600 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.itabs button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.pane{display:none;flex:1;min-height:0;overflow:hidden;flex-direction:column}.pane.on{display:flex}
+.prose{font-size:clamp(12.5px,1.5vh,14.5px);line-height:1.5}
+.prose p{margin:0 0 .55em}.prose b{color:var(--ink)}
+.prose .h{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:.4em 0 .3em}
+.formula{background:var(--bg);border-radius:9px;padding:6px 10px;font:clamp(12px,1.4vh,14px)/1.65 ui-monospace,Menlo,Consolas,monospace;margin:0 0 .6em;white-space:nowrap;overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+.t th,.t td{padding:3px 5px;text-align:center;border-bottom:1px solid var(--line)}.t th{font-size:11px;color:var(--mut);font-weight:600}.t td:first-child,.t th:first-child{text-align:left}
+td.good{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
+.code{font:clamp(11.5px,1.35vh,13.5px)/1.62 ui-monospace,Menlo,Consolas,monospace;flex:none}
+.code div{white-space:pre;padding:0 6px;border-radius:5px;overflow:hidden;text-overflow:ellipsis;border-left:3px solid transparent}
+.code div.hl{background:var(--curbg);border-left-color:var(--cur)}
+.xv{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;flex:none}
+.xv .lb{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:5px}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);border-radius:999px;padding:1px 9px;font:700 12.5px ui-monospace,Menlo,monospace;color:var(--mut);display:inline-flex;align-items:center;gap:5px}
+.chip.on{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px}
+/* DP table */
+.dpw{flex:1;min-height:0;overflow:hidden}
+.dp{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;font:700 clamp(12.5px,1.55vh,16px) ui-monospace,Menlo,Consolas,monospace}
+.dp th{font:700 11.5px system-ui,sans-serif;color:var(--mut);padding:1px 0}
+.dp th.lab{width:clamp(110px,12vw,150px);text-align:left;font-weight:600;color:var(--ink);font-size:12.5px;white-space:nowrap;padding-right:4px}
+.dp th.lab small{color:var(--mut);font-weight:500;font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+.dp th.lab .tk2{color:var(--ok);font-weight:800;margin-left:3px}
+.dp th.ch{color:var(--ink)}.dp th.ct{color:var(--pur)}
+.dp td{text-align:center;padding:clamp(3px,calc(.85vh - 1px),9px) 0;border-radius:6px;background:var(--bg);transition:background .2s,box-shadow .2s}
+.dp td.empty{color:transparent;background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.dp td.cur{background:var(--curbg);box-shadow:inset 0 0 0 2px var(--cur)}
+.dp td.sk{background:var(--accbg);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.dp td.tk{background:var(--purbg);color:var(--pur);box-shadow:inset 0 0 0 2px var(--pur)}
+.dp td.pth{background:var(--okbg);color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.dp td.best{background:var(--ok);color:#fff}
+.dp tr.r0 td{color:var(--mut)}
+/* items (tab 2) */
+.ilist{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.ic{flex:1 1 0;min-width:70px;white-space:nowrap;overflow:hidden;border:2px solid var(--line);border-radius:10px;padding:4px 7px;font-size:12px;transition:all .25s}
+.ic b{font-size:16px;margin-right:4px}.ic .m{font-family:ui-monospace,Menlo,monospace;color:var(--mut)}
+.ic.row{border-color:var(--cur);box-shadow:0 0 0 3px var(--curbg)}
+.ic.take{border-color:var(--ok);background:var(--okbg)}.ic.out{opacity:.45}
+.ic .st{float:right;font-weight:800;font-size:11px}.ic.take .st{color:var(--ok)}
+/* cell explainer */
+.cellt{font-size:13px;color:var(--mut);margin-bottom:8px;flex:none}.cellt b{color:var(--ink)}
+.opts{display:flex;gap:8px;flex:1;min-height:0}
+.op{flex:1;border:2px solid var(--line);border-radius:11px;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;transition:all .25s;position:relative}
+.op .l{font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700}
+.op .v{font-size:clamp(24px,4vh,40px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.op .f{font:12px ui-monospace,Menlo,monospace;color:var(--mut)}
+.op.sk{border-color:var(--acc)}.op.sk .l,.op.sk .v{color:var(--acc)}
+.op.tk{border-color:var(--pur)}.op.tk .l,.op.tk .v{color:var(--pur)}
+.op.no{opacity:.45;border-style:dashed}
+.op.win{background:var(--okbg);box-shadow:0 0 0 3px var(--okbg)}
+.op.win::after{content:'✓ larger';position:absolute;top:6px;right:9px;font-size:11px;font-weight:800;color:var(--ok)}
+.op.only::after{content:'only option';position:absolute;top:6px;right:9px;font-size:11px;font-weight:800;color:var(--mut)}
+.op.eq::after{content:'equal';position:absolute;top:6px;right:9px;font-size:11px;font-weight:800;color:var(--mut)}
+.res{margin-top:8px;font-size:14px;flex:none}.res b{font-size:17px}
+/* bottom */
+.bot{grid-area:bot;display:flex;gap:10px;align-items:stretch}
+.ctrl{display:flex;gap:5px;align-items:center;flex-wrap:wrap;width:450px;flex:none;align-content:center}
+button.b{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;font:inherit;font-weight:600;cursor:pointer;box-shadow:var(--sh);white-space:nowrap}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b:disabled{opacity:.4;cursor:default}
+button.b.sm{padding:3px 9px;font-size:12px}
+.ctrl input[type=range]{flex:1;min-width:120px;accent-color:var(--acc)}
+.ctrl select{padding:5px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.cnt{color:var(--mut);font-size:12px;min-width:76px;text-align:right}
+.msg{flex:1;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:8px 12px;min-height:66px;box-shadow:var(--sh);font-size:13.5px;display:flex;align-items:center}
+.msg.ok{border-left-color:var(--ok)}.msg.no{border-left-color:var(--cur)}.msg.bad,.msg.skip{border-left-color:var(--bad)}.msg.inf{border-left-color:var(--line2)}.msg.cur{border-left-color:var(--cur)}
+.ga-items{grid-area:items}.ga-bag{grid-area:bag}.ga-chart{grid-area:chart}.ga-side{grid-area:side}.ga-tbl{grid-area:tbl}.ga-itm{grid-area:itm}.ga-cell{grid-area:cell}
+@media (max-width:1050px),(max-height:540px){
+ body{overflow:auto}.stage{height:auto;display:flex;flex-direction:column}
+ .cw{height:280px;flex:none}.pane{overflow:visible}.opts{min-height:130px}
+ .bot{flex-direction:column}.ctrl{width:auto}.hint{display:none}.strip{flex-wrap:wrap}.it{flex:1 1 90px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1>Knapsack</h1>
+ <div class="tabs"><button class="on" data-t="p1">1. Greedy (fractional)</button><button class="t2" data-t="p2">2. 0/1 (dynamic programming)</button></div>
+ <span class="hint">← → to step · rules and instances are in the panel headers · notes are in the tabs on the right</span>
+</header>
+<section class="panel on" id="p1"><div id="k1" class="stage s1"></div></section>
+<section class="panel" id="p2"><div id="k2" class="stage s2"></div></section>
+
+<template id="notes1">
+ <div class="pane prose" data-p="why">
+  <div class="h">The exchange argument</div>
+  <p>Let r<sub>i</sub> = v<sub>i</sub>/w<sub>i</sub>. Suppose some packing leaves out part of a high-ratio item i but carries part of a lower-ratio item j. Move ε units of weight from j to i. The load stays the same and the value changes by ε(r<sub>i</sub> − r<sub>j</sub>) ≥ 0.</p>
+  <p>Repeating this turns any optimal packing into the greedy one without losing value. So filling by v/w is optimal.</p>
+  <div class="h">At most one item is cut</div>
+  <p>Every item before the last one fits whole. The first item that doesn't fit is cut to exactly the space left, and then the bag is full.</p>
+  <div class="h">Why the other rules lose</div>
+  <p><b>Value first</b> spends capacity on heavy items that are worth little per unit. <b>Weight first</b> fills up on light items that are nearly worthless. In the chart, each segment's slope is that item's v/w. Taking the steepest slopes first keeps the ratio curve on top at every capacity.</p>
+ </div>
+ <div class="pane prose" data-p="cost">
+  <div class="h">Running time</div>
+  <p>Sorting costs Θ(n log n) and the packing loop is Θ(n), so Θ(n log n) overall. A linear-time median-selection version brings it down to Θ(n).</p>
+  <div class="h">Optimal substructure</div>
+  <p>After greedy takes its first choice, what is left is a smaller fractional knapsack: capacity W − (weight taken), with the remaining items. The same rule solves that.</p>
+  <div class="h">Fractional vs 0/1</div>
+  <table class="t"><tr><th></th><th>Fractional, greedy v/w</th><th>0/1, greedy</th><th>0/1, DP</th></tr>
+   <tr><td>Time</td><td>Θ(n log n)</td><td>Θ(n log n)</td><td>Θ(nW)</td></tr>
+   <tr><td>Optimal?</td><td class="good">Always</td><td class="bad">No</td><td class="good">Always</td></tr></table>
+  <p style="margin-top:.7em">Once items can't be cut, the exchange argument has nothing to exchange. Tab 2 shows the 0/1 version and the dynamic-programming fix.</p>
+ </div>
+</template>
+<template id="notes2">
+ <div class="pane prose" data-p="rec">
+  <div class="h">What a cell means</div>
+  <p><b>K[i][c]</b> is the best value you can get using only the first i items with a knapsack of capacity c. The answer is K[n][W].</p>
+  <div class="formula">K[0][c] = 0<br>K[i][c] = K[i−1][c]  if w<sub>i</sub> &gt; c<br>K[i][c] = max( K[i−1][c], v<sub>i</sub> + K[i−1][c − w<sub>i</sub>] )</div>
+  <p>The best set for (i, c) either leaves item i out, and then it is just the best for the first i−1 items at capacity c, or puts item i in. In that case the rest must be the best for the first i−1 items at capacity c − w<sub>i</sub>. Both values are already in the row above.</p>
+  <div class="h">Traceback</div>
+  <p>Start at K[n][W]. If a cell differs from the one directly above it, item i was used: take it and move left by w<sub>i</sub>. If they are equal, item i wasn't needed. Either way, go up one row.</p>
+ </div>
+ <div class="pane prose" data-p="vs">
+  <div class="h">Greedy fails on 0/1</div>
+  <p>On the first instance, ratio-first takes D (v/w = 9) and then A. After that B no longer fits, so greedy ends at 37. The table finds A + B = 53, which fills the knapsack exactly. No sorting rule works on every input: 0/1 knapsack is NP-hard.</p>
+  <div class="h">Cost of the DP</div>
+  <p>Θ(nW) time and space. That is <b>pseudo-polynomial</b>: polynomial in the value W, but W takes only log W bits to write, so it is exponential in the input size. You can get Θ(W) space with one array if you loop c downwards, but then you can't trace back the items.</p>
+  <table class="t"><tr><th></th><th>Fractional, greedy v/w</th><th>0/1, greedy</th><th>0/1, DP</th></tr>
+   <tr><td>Time</td><td>Θ(n log n)</td><td>Θ(n log n)</td><td>Θ(nW)</td></tr>
+   <tr><td>Optimal?</td><td class="good">Always</td><td class="bad">No</td><td class="good">Always</td></tr></table>
+ </div>
+</template>
+
+<script>
+const PAL=['#3b6df0','#14935b','#d98a00','#c2417a','#7a4fd6','#0e8fa3','#b5562b','#5f7d1f'];
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),r2=x=>String(Math.round(x*100)/100),gcd=(a,b)=>b?gcd(b,a%b):a;
+const fr=(a,b)=>{const g=gcd(a,b);return b/g===1?String(a/g):`${a/g}/${b/g}`};
+const names=ids=>ids.length?'{'+ids.join(', ')+'}':'∅';
+const KEYS={
+ ratio:{name:'v/w ↓',label:'value per unit weight (v/w), highest first',code:'v[i]/w[i], descending',key:t=>t.v/t.w,dir:-1,row:2,show:t=>r2(t.v/t.w),word:'Ratio'},
+ value:{name:'Value ↓',label:'value, highest first',code:'v[i], descending',key:t=>t.v,dir:-1,row:0,show:t=>t.v,word:'Value'},
+ weight:{name:'Weight ↑',label:'weight, lightest first',code:'w[i], ascending',key:t=>t.w,dir:1,row:1,show:t=>t.w,word:'Weight'}};
+const SN=Object.keys(KEYS);
+const sortIdx=(it,s)=>it.map((_,i)=>i).sort((a,b)=>KEYS[s].dir*(KEYS[s].key(it[a])-KEYS[s].key(it[b]))||a-b);
+const CODE1=s=>['FRACTIONAL-KNAPSACK(v, w, W):',`  sort items by ${KEYS[s].code}`,'  load ← 0;  value ← 0','  for each item i in sorted order:','    if load = W: break','    if load + w[i] ≤ W:','      x[i] ← 1;  load += w[i];  value += v[i]','    else:','      x[i] ← (W − load) / w[i]','      value += x[i]·v[i];  load ← W','  return value'];
+const CODE2=['KNAPSACK-01(v, w, W):','  K[0][c] ← 0   for c = 0..W','  for i ← 1 to n:','    for c ← 0 to W:','      if w[i] > c: K[i][c] ← K[i−1][c]','      else: K[i][c] ← max( K[i−1][c],','                 v[i] + K[i−1][c − w[i]] )','  c ← W                        // traceback','  for i ← n downto 1:','    if K[i][c] ≠ K[i−1][c]:','      take item i;  c ← c − w[i]','  return K[n][W]'];
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* shared player: steps, controls, keyboard */
+function player(root,getSteps,draw,isBreak){
+ let i=0,timer=null;const $=s=>root.querySelector(s),rng=$('.ctrl input[type=range]');
+ const P={get i(){return i},go(k){const st=getSteps();i=Math.max(0,Math.min(st.length-1,k));rng.max=st.length-1;rng.value=i;$('.cnt').textContent=`Step ${i} / ${st.length-1}`;
+   $('[data-a=p]').disabled=$('[data-a=r]').disabled=i===0;$('[data-a=n]').disabled=$('[data-a=j]').disabled=i===st.length-1;draw(i)},
+  stop(){clearInterval(timer);timer=null;$('[data-a=pl]').textContent='Play'},
+  play(){P.stop();if(i>=getSteps().length-1)P.go(0);$('[data-a=pl]').textContent='Pause';timer=setInterval(()=>i>=getSteps().length-1?P.stop():P.go(i+1),+$('.ctrl select').value)}};
+ $('[data-a=n]').onclick=()=>{P.stop();P.go(i+1)};$('[data-a=p]').onclick=()=>{P.stop();P.go(i-1)};$('[data-a=r]').onclick=()=>{P.stop();P.go(0)};
+ $('[data-a=j]').onclick=()=>{P.stop();const st=getSteps();let k=i+1;while(k<st.length-1&&!isBreak(st[k]))k++;P.go(k)};
+ $('[data-a=pl]').onclick=()=>timer?P.stop():P.play();
+ rng.oninput=()=>{P.stop();P.go(+rng.value)};
+ root._key=e=>{if(e==='ArrowRight'){P.stop();P.go(i+1)}if(e==='ArrowLeft'){P.stop();P.go(i-1)}};
+ return P;
+}
+const CTRL=jump=>`<div class="ctrl"><button class="b" data-a="r" title="Restart">⏮</button><button class="b" data-a="p">◀ Back</button><button class="b p" data-a="n">Next ▶</button><button class="b" data-a="j">${jump} ⏭</button><button class="b" data-a="pl">Play</button><input type="range" min="0" value="0"><select><option value="1600">Slow</option><option value="950" selected>Normal</option><option value="400">Fast</option></select><span class="cnt"></span></div>`;
+function innerTabs(card,tplId,first){
+ const tpl=document.getElementById(tplId).content.cloneNode(true);card.append(tpl);
+ card.querySelectorAll('.itabs button').forEach(b=>b.onclick=()=>{card.querySelectorAll('.itabs button').forEach(x=>x.classList.toggle('on',x===b));card.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.p===b.dataset.p))});
+}
+
+/* ================= TAB 1: fractional greedy ================= */
+function traceFrac(it,W,s){
+ const n=it.length,x=Array(n).fill(0),st=Array(n).fill(''),steps=[],srt=sortIdx(it,s);let order=it.map((_,i)=>i),load=0,value=0,ranked=false;
+ const snap=o=>steps.push({order:[...order],x:[...x],st:[...st],load,value,ranked,...o});
+ snap({line:-1,msg:`${n} items, capacity W = ${W}. Together they weigh ${it.reduce((a,t)=>a+t.w,0)}, so not everything fits. Items may be cut.`});
+ order=srt;ranked=true;
+ snap({line:1,msg:`Sort by ${KEYS[s].label}: ${srt.map(i=>`${it[i].id} (${KEYS[s].show(it[i])})`).join(', ')}.`});
+ snap({line:2,msg:'Start with an empty knapsack: load 0, value 0.'});
+ for(const i of srt){
+  const t=it[i],free=W-load;
+  if(load===W){snap({line:4,kind:'ok',msg:`The knapsack is full (load = ${W}). Stop. The remaining items stay out.`});break}
+  st[i]='cur';
+  snap({line:5,cur:i,kind:'cur',pv:{at:load,w:t.w,free},msg:`Next is <b>${t.id}</b> (v ${t.v}, w ${t.w}, v/w ${r2(t.v/t.w)}). Does it fit? load + w = ${load} + ${t.w} = ${load+t.w} ${load+t.w<=W?'≤':'>'} ${W}.`});
+  if(load+t.w<=W){x[i]=1;load+=t.w;value+=t.v;st[i]='take';
+   snap({line:6,cur:i,kind:'ok',add:i,msg:`It fits. Take all of <b>${t.id}</b>: load ${load}/${W}, value ${r2(value)}.`})}
+  else{const f=free/t.w;x[i]=f;st[i]='part';value+=f*t.v;load=W;
+   snap({line:8,cur:i,kind:'ok',add:i,msg:`Only ${free} unit${free===1?'':'s'} of space left, but ${t.id} weighs ${t.w}. Cut it: x[${t.id}] = ${fr(free,t.w)}.`});
+   snap({line:9,cur:i,kind:'ok',msg:`That piece adds ${fr(free,t.w)} × ${t.v} = ${r2(f*t.v)}. The knapsack is exactly full: load ${W}/${W}, value <b>${r2(value)}</b>.`})}
+ }
+ snap({line:10,end:true,kind:'ok',msg:''});
+ return steps;
+}
+const HS={W:15,items:[{id:'A',v:10,w:2},{id:'B',v:5,w:3},{id:'C',v:15,w:5},{id:'D',v:7,w:7},{id:'E',v:6,w:1},{id:'F',v:18,w:4},{id:'G',v:3,w:1}]};
+function rand1(){for(;;){const its=[...'ABCDEF'].map(id=>({id,v:rnd(4,40),w:rnd(1,10)})),W=rnd(12,22),tot=its.reduce((a,t)=>a+t.w,0);
+ if(tot>=W+5&&new Set(its.map(t=>r2(t.v/t.w))).size===its.length)return{W,items:its}}}
+
+function mount1(root){
+ let inst=HS,it,W,strat='ratio',cache={},steps,cards=[],last=null;
+ root.innerHTML=`
+ <div class="card ga-items"><div class="hd"><b>Items <span class="cp ord"></span></b>
+  <div class="tools"><span class="cp">Greedy rule</span><div class="seg st">${SN.map(s=>`<button data-s="${s}">${KEYS[s].name}</button>`).join('')}</div>
+   <div class="seg ins"><button data-x="def" class="on">Textbook</button><button data-x="rand">Random</button></div></div></div>
+  <div class="strip"></div></div>
+ <div class="card ga-bag"><div class="hd"><b>Knapsack <span class="cp cap"></span></b></div>
+  <div class="bag"></div><div class="scale"><span>0</span><span class="wl"></span></div>
+  <div class="kpis"><div class="kpi"><b class="kl">0</b><span>load</span></div><div class="kpi"><b class="kv g">0</b><span>value</span></div><div class="kpi"><b class="kn">0</b><span>items used</span></div></div>
+  <div class="rules"></div></div>
+ <div class="card ga-chart"><div class="hd"><b>Value vs capacity used</b><span class="cp">slope of each piece = that item's v/w</span></div><div class="cw"></div></div>
+ <div class="card ga-side"><div class="itabs"><button class="on" data-p="code">Pseudocode</button><button data-p="why">Why v/w wins</button><button data-p="cost">Cost</button></div>
+  <div class="pane on" data-p="code"><div class="code"></div><div class="xv"><div class="lb">Solution vector <span style="text-transform:none">x</span></div><div class="chips xs"></div></div></div></div>
+ <div class="bot">${CTRL('Next item')}<div class="msg"></div></div>`;
+ const $=s=>root.querySelector(s),strip=$('.strip'),bag=$('.bag'),code=$('.code');
+ innerTabs($('.ga-side'),'notes1');
+ const P=player(root,()=>steps,draw,s=>s.add!=null||s.end);
+ function load(){
+  it=inst.items.map((t,k)=>({...t,c:PAL[k%PAL.length]}));W=inst.W;cache={};SN.forEach(s=>cache[s]=traceFrac(it,W,s));
+  const mw=Math.max(...it.map(t=>t.w));
+  strip.innerHTML='';cards=it.map(t=>{const d=document.createElement('div');d.className='it';
+   d.innerHTML=`<div class="sw" style="background:${t.c}"></div><span class="rk"></span><div class="nm">${t.id}</div><div class="rows"><div><span>v</span><span>${t.v}</span></div><div><span>w</span><span>${t.w}</span></div><div><span>v/w</span><span>${r2(t.v/t.w)}</span></div></div><div class="wb"><i style="width:${t.w/mw*100}%;background:${t.c}"></i></div><div class="tag"></div>`;
+   strip.appendChild(d);return d});
+  bag.style.setProperty('--u',`calc(100% / ${W})`);$('.wl').textContent='W = '+W;$('.cap').textContent=`· capacity W = ${W}`;
+  setStrat(strat);
+ }
+ function setStrat(s){P.stop();strat=s;steps=cache[s];last=null;
+  const f=steps.at(-1),rv=cache.ratio.at(-1).value,v=r2(f.value);
+  const others=SN.filter(k=>k!==s).map(k=>`${KEYS[k].word.toLowerCase()}-first gets ${r2(cache[k].at(-1).value)}`).join(' and ');
+  f.msg=s==='ratio'?`<span><b>Done:</b> value <b>${v}</b>, knapsack full. Sorting by v/w is optimal for the fractional problem (see "Why v/w wins"). On the same items, ${others}.</span>`
+   :`<span><b>Done:</b> value <b>${v}</b>. Ratio-first gets ${r2(rv)} on the same items, so sorting by ${KEYS[s].label} ${Math.abs(rv-f.value)<1e-9?'happens to tie here, but is not optimal in general.':'is not optimal.'}</span>`;
+  code.innerHTML=CODE1(s).map(l=>`<div>${esc(l)}</div>`).join('');
+  root.querySelectorAll('.st button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  const mx=Math.max(...SN.map(k=>cache[k].at(-1).value));
+  $('.rules').innerHTML=SN.map(k=>{const val=cache[k].at(-1).value;return `<span class="${k===s?'on':''}">${KEYS[k].word} first</span><div class="tr"><i class="s-${k}" style="width:${val/mx*100}%;background:${k==='ratio'?'var(--ok)':k==='value'?'var(--acc)':'var(--cur)'}"></i></div><b>${r2(val)}</b>`}).join('');
+  P.go(0);
+ }
+ function placeCards(order){
+  if(order.every((k,j)=>strip.children[j]===cards[k]))return;
+  const first=cards.map(c=>c.getBoundingClientRect());order.forEach(k=>strip.appendChild(cards[k]));
+  cards.forEach((c,k)=>{const r=c.getBoundingClientRect(),dx=first[k].left-r.left,dy=first[k].top-r.top;
+   if(dx||dy){c.style.transition='none';c.style.transform=`translate(${dx}px,${dy}px)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transition='transform .6s cubic-bezier(.2,.8,.2,1),border-color .25s,opacity .25s,box-shadow .25s';c.style.transform=''}))}})}
+ const pts=(order,x)=>{let c=0,v=0;const p=[[0,0]];order.forEach(k=>{if(x[k]>0){c+=x[k]*it[k].w;v+=x[k]*it[k].v;p.push([c,v])}});return p};
+ function chart(s){
+  const cw=$('.cw'),Wd=Math.max(300,cw.clientWidth),Ht=Math.max(180,cw.clientHeight),L=40,R=92,T=10,B=34,pw=Wd-L-R,ph=Ht-T-B,fin={};SN.forEach(k=>{const f=cache[k].at(-1);fin[k]=pts(f.order,f.x)});
+  const mv=Math.max(...SN.map(k=>cache[k].at(-1).value))*1.08,X=c=>L+c/W*pw,Y=v=>T+ph-v/mv*ph;
+  let g=`<svg viewBox="0 0 ${Wd} ${Ht}">`;
+  const st=W<=10?1:W<=20?2:5;for(let c=0;c<=W;c+=st)g+=`<line class="gl" x1="${X(c)}" y1="${T}" x2="${X(c)}" y2="${T+ph}"/><text class="tk" x="${X(c)}" y="${T+ph+15}" text-anchor="middle">${c}</text>`;
+  const vs=mv>120?40:mv>60?20:10;for(let v=0;v<=mv;v+=vs)g+=`<line class="gl" x1="${L}" y1="${Y(v)}" x2="${L+pw}" y2="${Y(v)}"/><text class="tk" x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  g+=`<line class="ax" x1="${L}" y1="${T+ph}" x2="${L+pw}" y2="${T+ph}"/><line class="ax" x1="${L}" y1="${T}" x2="${L}" y2="${T+ph}"/><text class="tk" x="${L+pw/2}" y="${Ht-2}" text-anchor="middle">capacity used</text>`;
+  const labs=[];
+  SN.forEach(k=>{const p=k===strat?pts(s.order,s.x):fin[k];
+   g+=`<polyline class="cv s-${k}${k===strat?' on':''}" points="${p.map(q=>X(q[0])+','+Y(q[1])).join(' ')}"/>`;
+   if(k===strat)p.slice(1).forEach(q=>g+=`<circle class="s-${k}" cx="${X(q[0])}" cy="${Y(q[1])}" r="4"/>`);
+   const e=fin[k].at(-1);labs.push({k,y:Y(e[1]),t:`${KEYS[k].word} ${r2(e[1])}`})});
+  labs.sort((a,b)=>a.y-b.y);for(let j=1;j<labs.length;j++)if(labs[j].y-labs[j-1].y<15)labs[j].y=labs[j-1].y+15;
+  labs.forEach(l=>g+=`<text class="cl s-${l.k}" x="${L+pw+8}" y="${l.y+4}" ${l.k===strat?'':'opacity=".7"'}>${l.t}</text>`);
+  $('.cw').innerHTML=g+'</svg>'}
+ function draw(i){
+  const s=steps[i],prev=last;
+  placeCards(s.order);
+  $('.ord').textContent=s.ranked?`· sorted by ${KEYS[strat].label}`:'· in the given order';
+  cards.forEach((c,k)=>{const st=s.st[k];c.className='it '+st;
+   c.querySelector('.rk').textContent=s.ranked?'#'+(s.order.indexOf(k)+1):'';
+   [...c.querySelectorAll('.rows div')].forEach((r,j)=>r.classList.toggle('k',s.ranked&&j===KEYS[strat].row));
+   c.querySelector('.tag').textContent=st==='take'?'✓ taken':st==='part'?`✓ ${fr(Math.round(s.x[k]*it[k].w),it[k].w)} taken`:st==='cur'?'checking…':''});
+  let h='',at=0;
+  s.order.forEach(k=>{if(s.x[k]>0){const w=s.x[k]*it[k].w,lab=it[k].id+(s.x[k]<1?' '+fr(Math.round(w),it[k].w):'');
+   h+=`<div class="sg${s.x[k]<1?' part':''}${s.add===k&&prev===steps[i-1]?' new':''}" style="left:${at/W*100}%;width:${w/W*100}%;background-color:${it[k].c}" title="${lab}">${w/W>.06?lab:''}</div>`;at+=w}});
+  if(s.pv&&s.st[s.cur]==='cur'){const p=s.pv,fits=p.w<=p.free,w=Math.min(p.w,p.free);
+   if(p.free>0)h+=`<div class="pv${fits?'':' no'}" style="left:calc(${p.at/W*100}% + 3px);width:calc(${w/W*100}% - 6px)">${fits?it[s.cur].id+' fits':`${p.w} &gt; ${p.free} free`}</div>`}
+  bag.innerHTML=h;
+  $('.kl').textContent=r2(s.load)+'/'+W;$('.kv').textContent=r2(s.value);$('.kn').textContent=s.x.filter(z=>z>0).length;
+  [...code.children].forEach((d,k)=>d.classList.toggle('hl',k===s.line));
+  $('.xs').innerHTML=it.map((t,k)=>{const x=s.x[k];return `<span class="chip${x>0?' on':''}"><span class="dot" style="background:${t.c}"></span>${t.id} ${x===0?'0':x===1?'1':fr(Math.round(x*t.w),t.w)}</span>`}).join('');
+  chart(s);
+  const m=$('.msg');m.innerHTML=s.msg.startsWith('<span')?s.msg:`<span>${s.msg}</span>`;m.className='msg '+(s.end?(strat==='ratio'?'ok':'bad'):s.kind||'');
+  last=s;
+ }
+ root.querySelectorAll('.st button').forEach(b=>b.onclick=()=>setStrat(b.dataset.s));
+ root.querySelectorAll('.ins button').forEach(b=>b.onclick=()=>{root.querySelectorAll('.ins button').forEach(x=>x.classList.toggle('on',x===b));inst=b.dataset.x==='def'?HS:rand1();load()});
+ load();
+ addEventListener('resize',()=>{if(steps&&root.offsetParent)chart(steps[P.i])});
+}
+
+/* ================= TAB 2: 0/1 dynamic programming ================= */
+const P2=[
+ {name:'Greedy fails',W:10,items:[{id:'A',v:28,w:4},{id:'B',v:25,w:6},{id:'C',v:29,w:9},{id:'D',v:9,w:1}]},
+ {name:'Textbook',W:5,items:[{id:'A',v:3,w:2},{id:'B',v:4,w:3},{id:'C',v:5,w:4},{id:'D',v:6,w:5}]}];
+function rand2(){for(;;){const its=[...'ABCD'].map(id=>({id,v:rnd(5,40),w:rnd(1,7)})),W=rnd(8,12);if(its.reduce((a,t)=>a+t.w,0)>=W+4)return{name:'Random',W,items:its}}}
+function greedy01(it,W){let L=0,V=0;sortIdx(it,'ratio').forEach(i=>{if(L+it[i].w<=W){L+=it[i].w;V+=it[i].v}});return V}
+function dp(it,W){
+ const n=it.length,K=[...Array(n+1)].map(()=>Array(W+1).fill(null)),steps=[];
+ const snap=o=>steps.push({K:K.map(r=>[...r]),...o});
+ K[0].fill(0);
+ snap({line:1,phase:'init',msg:`Row 0 means "no items allowed", so every K[0][c] = 0. From here on, <b>K[i][c]</b> is the best value using only the first i items with a knapsack of capacity c.`});
+ for(let i=1;i<=n;i++)for(let c=0;c<=W;c++){
+  const t=it[i-1],up=K[i-1][c],cell=`<b>K[${i}][${c}]</b> (item ${t.id}, capacity ${c}): `;
+  if(t.w>c){K[i][c]=up;snap({line:4,phase:'fill',i,c,fits:false,skip:up,val:up,kind:'inf',rowEnd:c===W,msg:cell+`${t.id} weighs ${t.w} &gt; ${c}, so it cannot go in. Copy the value above: K[${i-1}][${c}] = ${up}.`})}
+  else{const base=K[i-1][c-t.w],tk=t.v+base,val=Math.max(up,tk),win=tk>up?'take':tk<up?'skip':'eq';K[i][c]=val;
+   snap({line:[5,6],phase:'fill',i,c,fits:true,skip:up,take:tk,base,val,win,kind:win==='take'?'ok':'no',rowEnd:c===W,
+    msg:cell+`leaving ${t.id} out gives K[${i-1}][${c}] = ${up}. Putting it in gives ${t.v} + K[${i-1}][${c-t.w}] = ${t.v} + ${base} = ${tk}. Keep the larger: <b>${val}</b>`+(win==='eq'?' (both are equal).':win==='take'?` (take ${t.id}).`:` (leave ${t.id} out).`)})}
+ }
+ const best=K[n][W];let c=W;const path=[[n,W]],taken=[];
+ snap({line:7,phase:'trace',ti:n,tc:c,path:path.map(p=>[...p]),taken:[],kind:'cur',msg:`<b>Traceback.</b> The answer is K[${n}][${W}] = ${best}. To find which items give it, start at that cell with c = ${W} and walk up one row at a time.`});
+ for(let i=n;i>=1;i--){const t=it[i-1],a=K[i][c],b=K[i-1][c];
+  if(a!==b){const c0=c;c-=t.w;taken.push(i-1);path.push([i-1,c]);
+   snap({line:[9,10],phase:'trace',ti:i,tc:c0,cmp:[a,b],took:true,path:path.map(p=>[...p]),taken:[...taken],kind:'ok',msg:`K[${i}][${c0}] = ${a} differs from K[${i-1}][${c0}] = ${b}, so <b>${t.id} is in the best set</b>. Take it and move to capacity ${c0} − ${t.w} = ${c}.`})}
+  else{path.push([i-1,c]);
+   snap({line:9,phase:'trace',ti:i,tc:c,cmp:[a,b],took:false,path:path.map(p=>[...p]),taken:[...taken],kind:'no',msg:`K[${i}][${c}] = ${a} equals K[${i-1}][${c}], so the same value is reachable without ${t.id}. Leave ${t.id} out and go up a row.`})}
+ }
+ const ids=taken.map(k=>it[k].id).reverse(),tw=taken.reduce((a,k)=>a+it[k].w,0),g=greedy01(it,W);
+ snap({line:11,phase:'end',path:path.map(p=>[...p]),taken:[...taken],kind:'ok',msg:`<b>Done.</b> The best set is ${names(ids)}: weight ${tw}/${W}, value <b>${best}</b>. Greedy by v/w gets ${g} on the same items`+(g<best?`, which is ${best-g} less.`:', the same here, but not in general.')+` The table has ${n} × ${W+1} = ${n*(W+1)} cells to fill.`});
+ return{steps,best,g};
+}
+
+function mount2(root){
+ let inst=P2[0],it,W,steps,res;
+ root.innerHTML=`
+ <div class="card ga-tbl"><div class="hd"><b>DP table <span class="cp"><b style="color:var(--ink);font-family:ui-monospace,Menlo,monospace">K[i][c]</b> · rows = items allowed, columns = capacity c</span></b>
+  <div class="tools"><span class="cp">Instance</span><div class="seg ins">${P2.map((p,k)=>`<button data-k="${k}"${k?'':' class="on"'}>${p.name}</button>`).join('')}<button data-k="r">Random</button></div></div></div>
+  <div class="dpw"><table class="dp"></table></div></div>
+ <div class="card ga-itm"><div class="hd"><b>Items and knapsack <span class="cp cap"></span></b></div>
+  <div class="ilist"></div>
+  <div class="bag" style="margin-top:10px"></div><div class="scale"><span>0</span><span class="wl"></span></div>
+  <div class="kpis"><div class="kpi"><b class="kb g">–</b><span>optimal value</span></div><div class="kpi"><b class="kg">–</b><span>greedy v/w</span></div><div class="kpi"><b class="kf">0</b><span>cells filled</span></div></div></div>
+ <div class="card ga-cell"><div class="hd"><b class="ctitle">This cell</b></div><div class="cellt"></div><div class="opts"></div><div class="res"></div></div>
+ <div class="card ga-side"><div class="itabs"><button class="on" data-p="code">Pseudocode</button><button data-p="rec">Recurrence</button><button data-p="vs">vs greedy</button></div>
+  <div class="pane on" data-p="code"><div class="code">${CODE2.map(l=>`<div>${esc(l)}</div>`).join('')}</div>
+   <div class="xv"><div class="lb">Colour key</div><div class="chips"><span class="chip" style="border-color:var(--cur);color:var(--cur)">cell being filled</span><span class="chip" style="border-color:var(--acc);color:var(--acc)">leave item out</span><span class="chip" style="border-color:var(--pur);color:var(--pur)">take item</span><span class="chip on">traceback path</span></div></div></div></div>
+ <div class="bot">${CTRL('Next row')}<div class="msg"></div></div>`;
+ const $=s=>root.querySelector(s),code=$('.code'),bag=$('.bag');
+ innerTabs($('.ga-side'),'notes2');
+ const P=player(root,()=>steps,draw,s=>s.rowEnd||s.phase==='trace'&&s.ti!=null&&s.line===7||s.phase==='end');
+ function load(){it=inst.items.map((t,k)=>({...t,c:PAL[k%PAL.length]}));W=inst.W;res=dp(it,W);steps=res.steps;
+  bag.style.setProperty('--u',`calc(100% / ${W})`);$('.wl').textContent='W = '+W;$('.cap').textContent=`· W = ${W}`;$('.kg').textContent=res.g;P.stop();P.go(0)}
+ function draw(x){
+  const s=steps[x],n=it.length,K=s.K,cell=s.phase==='fill',tr=s.phase==='trace'||s.phase==='end',t=cell?it[s.i-1]:s.ti?it[s.ti-1]:null;
+  const path=new Set((s.path||[]).map(p=>p[0]+','+p[1])),taken=new Set(s.taken||[]);
+  const tc=cell&&s.fits?s.c-t.w:null;
+  let h=`<tr><th class="lab">i \\ c</th>${K[0].map((_,c)=>`<th class="${cell&&c===s.c||tr&&s.tc===c&&s.ti?'ch':''}${tc===c?' ct':''}">${c}</th>`).join('')}</tr>`;
+  K.forEach((row,i)=>{const lab=i===0?'0 · no items':`${i} · <span class="dot" style="background:${it[i-1].c}"></span> ${it[i-1].id} <small>w${it[i-1].w} v${it[i-1].v}</small>${taken.has(i-1)?'<span class="tk2">✓</span>':''}`;
+   h+=`<tr class="${i===0?'r0':''}"><th class="lab">${lab}</th>${row.map((v,c)=>{let k='';
+    if(v==null)k='empty';
+    if(tr&&path.has(i+','+c))k='pth';
+    if(s.phase==='end'&&i===n&&c===W)k='best';
+    if(cell){if(i===s.i&&c===s.c)k='cur';else if(i===s.i-1&&c===s.c)k='sk';else if(s.fits&&i===s.i-1&&c===tc)k='tk'}
+    if(s.phase==='trace'&&s.ti!=null){if(i===s.ti&&c===s.tc)k='cur';else if(i===s.ti-1&&c===s.tc&&s.cmp)k='sk'}
+    return `<td class="${k}">${v==null?'·':v}</td>`}).join('')}</tr>`});
+  $('.dp').innerHTML=h;
+  // items + bag
+  $('.ilist').innerHTML=it.map((q,k)=>{const cls=(cell&&s.i-1===k||s.phase==='trace'&&s.ti-1===k)?'row':taken.has(k)?'take':(tr&&s.ti!=null&&k>=s.ti-1&&!taken.has(k)&&s.phase!=='trace')||(s.phase==='end'&&!taken.has(k))||(s.phase==='trace'&&k>s.ti-1&&!taken.has(k))?'out':'';
+   return `<div class="ic ${cls}"><span class="st">${taken.has(k)?'✓ in':cls==='out'?'out':''}</span><span class="dot" style="background:${q.c}"></span> <b>${q.id}</b><span class="m">w${q.w} v${q.v}</span></div>`}).join('');
+  let at=0,bh='';[...taken].sort((a,b)=>a-b).forEach(k=>{const q=it[k];bh+=`<div class="sg" style="left:${at/W*100}%;width:${q.w/W*100}%;background-color:${q.c}">${q.w/W>.06?q.id:''}</div>`;at+=q.w});bag.innerHTML=bh;
+  $('.kb').textContent=s.phase==='trace'||s.phase==='end'?res.best:'–';
+  const filled=K.slice(1).reduce((a,r)=>a+r.filter(v=>v!=null).length,0);$('.kf').textContent=`${filled}/${n*(W+1)}`;
+  // explainer
+  const opt=(cls,l,v,f)=>`<div class="op ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="f">${f}</span></div>`;
+  if(cell){
+   $('.ctitle').innerHTML=`This cell: K[${s.i}][${s.c}]`;
+   $('.cellt').innerHTML=`Item <b>${t.id}</b> (w ${t.w}, v ${t.v}) with capacity <b>c = ${s.c}</b>`;
+   $('.opts').innerHTML=opt('sk'+(!s.fits?' only':s.win==='skip'?' win':s.win==='eq'?' eq':''),`Leave ${t.id} out`,s.skip,`K[${s.i-1}][${s.c}]`)
+    +(s.fits?opt('tk'+(s.win==='take'?' win':s.win==='eq'?' eq':''),`Take ${t.id}`,s.take,`${t.v} + K[${s.i-1}][${s.c-t.w}] = ${t.v} + ${s.base}`)
+     :opt('tk no',`Take ${t.id}`,'—',`w ${t.w} &gt; c ${s.c}: doesn't fit`));
+   $('.res').innerHTML=`K[${s.i}][${s.c}] = <b>${s.val}</b>`;
+  }else if(s.phase==='trace'&&s.cmp){
+   $('.ctitle').innerHTML=`Traceback at K[${s.ti}][${s.tc}]`;
+   $('.cellt').innerHTML=`Was item <b>${t.id}</b> used? Compare with the cell above.`;
+   const eq=s.cmp[0]===s.cmp[1];
+   $('.opts').innerHTML=opt('tk'+(eq?' eq':' win'),`With ${t.id} allowed`,s.cmp[0],`K[${s.ti}][${s.tc}]`)+opt('sk'+(eq?' eq':''),`Without ${t.id}`,s.cmp[1],`K[${s.ti-1}][${s.tc}]`);
+   $('.res').innerHTML=eq?`Equal, so <b>${t.id} is not needed</b>.`:`Different, so <b>${t.id} is in</b>. Move to c = ${s.tc} − ${t.w} = ${s.tc-t.w}.`;
+  }else{
+   $('.ctitle').textContent=s.phase==='init'?'Getting started':s.phase==='end'?'Result':'Traceback';
+   $('.cellt').innerHTML=s.phase==='init'?'Each cell asks one question: is it better to leave item i out, or take it?':s.phase==='end'?'The best set compared with greedy:':`Start at the bottom-right cell, K[${n}][${W}].`;
+   const ids=(s.taken||[]).map(k=>it[k].id).reverse();
+   $('.opts').innerHTML=s.phase==='end'?opt('tk win','Optimal (DP)',res.best,names(ids))+opt('sk','Greedy v/w',res.g,res.g<res.best?`${res.best-res.g} less`:'same here')
+    :opt('sk','Leave item out','K[i−1][c]','value from the row above')+opt('tk','Take item','v + K[i−1][c−w]','only if w ≤ c');
+   $('.res').innerHTML=s.phase==='end'?`K[${n}][${W}] = <b>${res.best}</b>`:'';
+  }
+  [...code.children].forEach((d,k)=>{const on=Array.isArray(s.line)?s.line.includes(k):s.line===k;d.classList.toggle('hl',on)});
+  const m=$('.msg');m.innerHTML=`<span>${s.msg}</span>`;m.className='msg '+(s.kind||'');
+ }
+ root.querySelectorAll('.ins button').forEach(b=>b.onclick=()=>{root.querySelectorAll('.ins button').forEach(x=>x.classList.toggle('on',x===b));inst=b.dataset.k==='r'?rand2():P2[+b.dataset.k];load()});
+ load();
+}
+
+const M1=mount1(document.getElementById('k1'));mount2(document.getElementById('k2'));
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button,.panel').forEach(x=>x.classList.remove('on'));
+ b.classList.add('on');document.getElementById(b.dataset.t).classList.add('on');dispatchEvent(new Event('resize'))});
+addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;const p=document.querySelector('.panel.on .stage');if(p&&p._key&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();p._key(e.key)}});
+</script>
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greedy knapsack visualizer</title>
+<style>
+:root{--bg:#f3f4ee;--card:#fff;--ink:#1b1d1a;--mut:#697064;--line:#dcded3;--line2:#aeb2a4;--acc:#3b6df0;--accbg:#e3ebfd;--ok:#14935b;--okbg:#d9f3e6;--cur:#d98a00;--curbg:#fdefc9;--bad:#d4403f;--badbg:#fbe3e2;--sh:0 1px 2px rgba(20,30,20,.06),0 6px 18px rgba(20,30,20,.06);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121411;--card:#1c1f1a;--ink:#eceee6;--mut:#9aa092;--line:#32362e;--line2:#667060;--acc:#7aa2ff;--accbg:#1b2744;--ok:#3fcf8a;--okbg:#143427;--cur:#f2b441;--curbg:#3b2e0e;--bad:#ff7777;--badbg:#401d1d;--sh:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 400px at 8% -5%,var(--accbg),transparent 60%),radial-gradient(800px 380px at 100% 0,var(--okbg),transparent 55%),var(--bg);background-attachment:fixed}
+main{max-width:1120px;margin:0 auto;padding:22px 16px 44px}
+h1{font-size:28px;margin:0;letter-spacing:-.02em;background:linear-gradient(90deg,var(--acc),var(--ok));-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.sub{color:var(--mut);margin:4px 0 16px}
+h4{margin:0 0 10px;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+h4 span{text-transform:none;letter-spacing:0;font-weight:500}
+.tabs,.seg{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:12px;box-shadow:var(--sh);flex-wrap:wrap}
+.tabs{margin-bottom:14px}
+.tabs button,.seg button{border:0;background:none;color:var(--mut);padding:8px 16px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on,.seg button.on{background:linear-gradient(135deg,var(--acc),var(--ok));color:#fff}
+.seg{padding:3px}.seg button{padding:6px 12px;font-size:14px}
+.bar-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar-top .lbl{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.07em}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:var(--sh)}
+.grid{display:flex;gap:14px;flex-wrap:wrap}.left{flex:1 1 600px;min-width:0}.right{flex:1 1 320px;min-width:0}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}.note ul,.note ol{margin:6px 0 0;padding-left:20px}.note li{margin-bottom:6px}
+/* items */
+.strip{display:flex;gap:10px;flex-wrap:wrap}
+.it{position:relative;width:104px;border:2px solid var(--line);border-radius:12px;padding:0 0 8px;background:var(--card);overflow:hidden;transition:border-color .25s,opacity .25s,box-shadow .25s,transform .25s}
+.it .sw{height:7px}
+.it .nm{font-size:22px;font-weight:800;text-align:center;line-height:1.1;margin-top:6px}
+.it .rk{position:absolute;top:11px;left:8px;font-size:11px;font-weight:700;color:var(--mut)}
+.it .rows{font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;padding:2px 9px 0}
+.it .rows div{display:flex;justify-content:space-between;border-radius:5px;padding:0 4px;margin:0 -4px}
+.it .rows div.k{background:var(--accbg);color:var(--acc);font-weight:700}
+.it .wb{height:6px;margin:6px 9px 0;background:var(--line);border-radius:4px;overflow:hidden}.it .wb i{display:block;height:100%}
+.it .tag{font-size:11.5px;font-weight:700;text-align:center;margin-top:6px;min-height:17px}
+.it.cur{border-color:var(--cur);box-shadow:0 0 0 4px var(--curbg),var(--sh)}
+.it.take{border-color:var(--ok)}.it.take .tag{color:var(--ok)}
+.it.part{border-color:var(--ok);border-style:dashed}.it.part .tag{color:var(--ok)}
+.it.skip{opacity:.55;border-color:var(--bad)}.it.skip .tag{color:var(--bad)}.it.skip .nm{text-decoration:line-through}
+/* bag */
+.bag{position:relative;height:60px;border:2.5px solid var(--ink);border-radius:12px;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--u) - 1px),var(--line) calc(var(--u) - 1px) var(--u));overflow:hidden}
+.seg2{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;border-right:2px solid var(--card);transition:width .45s cubic-bezier(.2,.8,.2,1),left .45s;white-space:nowrap;overflow:hidden}
+.seg2.part{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px)}
+.seg2.new{animation:drop .5s ease-out}
+@keyframes drop{from{transform:translateY(-70%);opacity:.2}to{transform:none;opacity:1}}
+.pv{position:absolute;top:5px;bottom:5px;border:2px dashed var(--acc);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--acc);background:var(--accbg)}
+.pv.no{border-color:var(--bad);color:var(--bad);background:repeating-linear-gradient(45deg,var(--badbg) 0 7px,transparent 7px 14px)}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.kpis{display:flex;gap:10px}.kpi{flex:1;text-align:center;background:var(--bg);border-radius:10px;padding:8px 4px}
+.kpi b{display:block;font-size:26px;line-height:1.1;letter-spacing:-.02em}.kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.kpi b.g{color:var(--ok)}
+.meter{height:9px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .4s}
+/* controls */
+.ctrl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+button.b{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:7px 13px;font:inherit;font-weight:600;cursor:pointer;box-shadow:var(--sh)}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b:disabled{opacity:.4;cursor:default}
+.ctrl input[type=range]{flex:1;min-width:110px;accent-color:var(--acc)}
+.ctrl select{padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.cnt{color:var(--mut);font-size:13px;min-width:80px;text-align:right}
+.msg{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:11px 14px;min-height:80px;box-shadow:var(--sh);margin-bottom:12px}
+.msg.take,.msg.ok{border-left-color:var(--ok)}.msg.cur{border-left-color:var(--cur)}.msg.skip,.msg.bad{border-left-color:var(--bad)}
+.code{font:12.5px/1.75 ui-monospace,Menlo,Consolas,monospace}
+.code div{white-space:pre;padding:0 8px;border-radius:6px;overflow-x:auto;border-left:3px solid transparent;min-height:21px}
+.code div.hl{background:var(--curbg);border-left-color:var(--cur)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:5px 7px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
+tr.cur td{background:var(--curbg)}td.x1{color:var(--ok);font-weight:700}td.x0{color:var(--mut)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+td.good{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
+/* chart */
+.ax{stroke:var(--line2);stroke-width:1}.gl{stroke:var(--line);stroke-width:1}
+.tk{font-size:11px;fill:var(--mut)}
+.cv{fill:none;stroke-width:2;stroke-dasharray:5 5;opacity:.6}.cv.on{stroke-width:3.5;stroke-dasharray:none;opacity:1}
+.s-ratio{stroke:var(--ok);fill:var(--ok)}.s-value{stroke:var(--acc);fill:var(--acc)}.s-weight{stroke:var(--cur);fill:var(--cur)}
+polyline.cv{fill:none}
+.cl{font-size:12px;font-weight:700;stroke:none}
+/* subsets */
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.sb{border:1.5px solid var(--line);border-radius:10px;padding:6px 9px;font-size:13px;position:relative}
+.sb b{display:block;font-size:14px}
+.sb .m{color:var(--mut);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.sb.inf{opacity:.42;background:repeating-linear-gradient(45deg,transparent 0 8px,var(--line) 8px 9px)}
+.sb.opt{border:2.5px solid var(--ok);background:var(--okbg)}
+.sb.gr{box-shadow:0 0 0 3px var(--accbg);border-color:var(--acc)}
+.sb .bd{position:absolute;top:-9px;right:6px;font-size:10.5px;font-weight:800;color:#fff;border-radius:999px;padding:0 7px}
+.ans{display:grid;grid-template-columns:210px 1fr 64px;gap:8px 10px;align-items:center;font-size:14px}
+.ans .tr{height:22px;background:var(--line);border-radius:7px;overflow:hidden}.ans .tr i{display:block;height:100%;border-radius:7px;transition:width .5s}
+.ans b{text-align:right}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:2px solid}
+@media (max-width:600px){.it{width:calc(50% - 5px)}.ans{grid-template-columns:110px 1fr 50px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Greedy knapsack</h1>
+<p class="sub">A knapsack holds weight W. Each item has a value v and a weight w. Greedy sorts the items by one rule and packs them in that order. Step through with the buttons, the slider or the arrow keys.</p>
+<div class="tabs"><button class="on" data-t="p1">1. Fractional: greedy is optimal</button><button data-t="p2">2. 0/1: greedy can fail</button></div>
+
+<section class="panel on" id="p1">
+ <div class="card note"><p><b>Fractional knapsack.</b> Items can be cut, like sacks of grain: you may take any fraction x<sub>i</sub> between 0 and 1 of an item, getting x<sub>i</sub>·v<sub>i</sub> value for x<sub>i</sub>·w<sub>i</sub> weight. Maximise Σ x<sub>i</sub>v<sub>i</sub> subject to Σ x<sub>i</sub>w<sub>i</sub> ≤ W. The default instance is the classic Horowitz–Sahni example (n = 7, W = 15). Try the three sorting rules on it: only <b>value per unit weight</b> is always optimal.</p></div>
+ <div id="k1"></div>
+ <div class="card note"><h4>Analysis</h4>
+  <ul>
+   <li><b>Running time.</b> Sorting costs Θ(n log n) and the packing loop is Θ(n), so the algorithm is Θ(n log n). It can be done in Θ(n) using linear-time median selection on the ratios, but the sorted version is the one usually taught.</li>
+   <li><b>At most one item is cut.</b> Every item before the last one taken fits whole. The first item that does not fit is cut to fill the remaining space exactly, and then the knapsack is full.</li>
+   <li><b>Greedy choice property (exchange argument).</b> Let r<sub>i</sub> = v<sub>i</sub>/w<sub>i</sub>. Suppose a solution takes less than all of a higher-ratio item i while carrying some weight of a lower-ratio item j. Move ε units of weight from j to i: the weight is unchanged and the value changes by ε(r<sub>i</sub> − r<sub>j</sub>) ≥ 0. Repeating this turns any optimal solution into the greedy one without losing value, so greedy is optimal.</li>
+   <li><b>Optimal substructure.</b> After greedy takes its first choice, what remains is a smaller fractional knapsack with capacity W − (weight taken) and the remaining items. The same rule solves it.</li>
+   <li><b>Why the other rules lose.</b> Highest value first can spend capacity on heavy items with poor value per unit. Lightest first can fill up with items that are light but nearly worthless. In the chart, the ratio rule always gives the steepest curve: its slopes are the ratios, taken in decreasing order, so no other order can be above it at any capacity.</li>
+  </ul></div>
+</section>
+
+<section class="panel" id="p2">
+ <div class="card note"><p><b>0/1 knapsack.</b> Now each item is all or nothing: x<sub>i</sub> ∈ {0, 1}. Greedy runs the same loop, but an item that does not fit cannot be cut, so it is skipped and greedy tries the next one. The panel at the bottom checks every subset to find the true optimum.</p><p class="story" style="margin-top:8px"></p></div>
+ <div id="k2"></div>
+ <div class="card"><h4>Checking every subset <span class="sbinfo"></span></h4><div class="subs"></div>
+  <div class="lg"><span><i style="border-color:var(--ok);background:var(--okbg)"></i>optimal subset</span><span><i style="border-color:var(--acc);background:var(--accbg)"></i>greedy's pick</span><span><i style="border-color:var(--line2)"></i>too heavy (striped)</span></div></div>
+ <div class="card"><h4>Three answers for the same items</h4><div class="ans"></div>
+  <p class="empty" style="margin:10px 0 0;color:var(--mut);font-size:13px">The fractional value is always at least the 0/1 optimum, because every 0/1 solution is also a fractional one. This is why branch and bound methods use it as an upper bound.</p></div>
+ <div class="card note"><h4>Why greedy is not enough here</h4>
+  <ol>
+   <li><b>The exchange argument breaks.</b> In tab 1 we moved a small amount ε of weight from a worse item to a better one. With indivisible items you cannot move part of an item. Swapping a whole item changes the weight by a lot, and the swap may not fit at all.</li>
+   <li><b>Leftover capacity is wasted.</b> When an item is skipped, the space it would have used can stay empty. A choice that looks best locally can rule out a combination that fills the knapsack exactly.</li>
+   <li><b>No sorting rule fixes it.</b> The first preset defeats all three rules at once. 0/1 knapsack is NP-hard, so no simple greedy order can be correct on every input (unless P = NP).</li>
+   <li><b>What to use instead.</b> Dynamic programming solves it exactly in Θ(nW) time. That is <i>pseudo-polynomial</i>: polynomial in the numeric value W, but exponential in the number of bits needed to write W down.</li>
+   <li><b>Greedy still has a guarantee.</b> Take the better of (a) ratio greedy and (b) the single most valuable item that fits. That answer is always at least half the optimum, so it is a 2-approximation.</li>
+  </ol>
+  <div class="code card" style="margin:12px 0 0;box-shadow:none;background:var(--bg)">
+   <div>KNAPSACK-0/1-DP(v, w, W):</div>
+   <div>  K[0][c] ← 0   for c = 0..W</div>
+   <div>  for i ← 1 to n:</div>
+   <div>    for c ← 0 to W:</div>
+   <div>      K[i][c] ← K[i−1][c]                     // skip item i</div>
+   <div>      if w[i] ≤ c:</div>
+   <div>        K[i][c] ← max(K[i][c], v[i] + K[i−1][c − w[i]])   // take it</div>
+   <div>  return K[n][W]                              // Θ(nW) time and space</div>
+  </div>
+  <table style="margin-top:12px"><tr><th></th><th>Fractional, greedy by v/w</th><th>0/1, greedy (any rule)</th><th>0/1, dynamic programming</th></tr>
+   <tr><td>Time</td><td>Θ(n log n)</td><td>Θ(n log n)</td><td>Θ(nW)</td></tr>
+   <tr><td>Always optimal?</td><td class="good">Yes</td><td class="bad">No</td><td class="good">Yes</td></tr></table>
+ </div>
+</section>
+</main>
+
+<script>
+const PAL=['#3b6df0','#14935b','#d98a00','#c2417a','#7a4fd6','#0e8fa3','#b5562b','#5f7d1f'];
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),r2=x=>String(Math.round(x*100)/100),gcd=(a,b)=>b?gcd(b,a%b):a;
+const fr=(a,b)=>{const g=gcd(a,b);return b/g===1?String(a/g):`${a/g}/${b/g}`};
+const KEYS={
+ ratio:{name:'Ratio v/w ↓',label:'value per unit weight (v/w), highest first',code:'v[i]/w[i], descending',key:t=>t.v/t.w,dir:-1,row:2,show:t=>r2(t.v/t.w)},
+ value:{name:'Value ↓',label:'value, highest first',code:'v[i], descending',key:t=>t.v,dir:-1,row:0,show:t=>t.v},
+ weight:{name:'Weight ↑',label:'weight, lightest first',code:'w[i], ascending',key:t=>t.w,dir:1,row:1,show:t=>t.w}};
+const SN=Object.keys(KEYS);
+const sortIdx=(it,s)=>it.map((_,i)=>i).sort((a,b)=>KEYS[s].dir*(KEYS[s].key(it[a])-KEYS[s].key(it[b]))||a-b);
+const CODE={
+ frac:s=>['FRACTIONAL-KNAPSACK(v, w, W):',`  sort items by ${KEYS[s].code}`,'  load ← 0;  value ← 0','  for each item i in sorted order:','    if load = W: break','    if load + w[i] ≤ W:','      x[i] ← 1;  load += w[i];  value += v[i]','    else:','      x[i] ← (W − load) / w[i]','      value += x[i]·v[i];  load ← W','  return value'],
+ zo:s=>['GREEDY-0/1-KNAPSACK(v, w, W):',`  sort items by ${KEYS[s].code}`,'  load ← 0;  value ← 0','  for each item i in sorted order:','    if load + w[i] ≤ W:','      x[i] ← 1;  load += w[i];  value += v[i]','    else:','      x[i] ← 0      // all or nothing: skip','  return value']};
+const names=(it,mask)=>{const s=it.filter((_,i)=>mask[i]).map(t=>t.id);return s.length?'{'+s.join(', ')+'}':'∅'};
+
+function trace(it,W,s,frac){
+ const n=it.length,x=Array(n).fill(0),st=Array(n).fill(''),steps=[],srt=sortIdx(it,s);let order=it.map((_,i)=>i),load=0,value=0,ranked=false;
+ const snap=o=>steps.push({order:[...order],x:[...x],st:[...st],load,value,ranked,...o});
+ const L=frac?{fits:5,take:6,cut:8,cut2:9,brk:4,end:10}:{fits:4,take:5,skip:7,end:8};
+ snap({line:-1,msg:`${n} items, capacity W = ${W}. Total weight of all items is ${it.reduce((a,t)=>a+t.w,0)}, so not everything fits.`});
+ order=srt;ranked=true;
+ snap({line:1,sorted:true,msg:`Sort by ${KEYS[s].label}: ${srt.map(i=>`${it[i].id} (${KEYS[s].show(it[i])})`).join(', ')}.`});
+ snap({line:2,msg:'Start with an empty knapsack: load 0, value 0.'});
+ for(const i of srt){
+  const t=it[i],free=W-load;
+  if(frac&&load===W){snap({line:L.brk,kind:'ok',msg:`The knapsack is full (load = ${W}). Stop. The remaining items are left out.`});break}
+  st[i]='cur';
+  snap({line:L.fits,cur:i,kind:'cur',pv:{at:load,w:t.w,free},msg:`Next is <b>${t.id}</b> (v ${t.v}, w ${t.w}, v/w ${r2(t.v/t.w)}). Does it fit? load + w = ${load} + ${t.w} = ${load+t.w} ${load+t.w<=W?'≤':'>'} ${W}.`});
+  if(load+t.w<=W){x[i]=1;load+=t.w;value+=t.v;st[i]='take';
+   snap({line:L.take,cur:i,kind:'take',add:i,msg:`It fits. Take all of <b>${t.id}</b>: load is now ${load}/${W} and value is ${r2(value)}.`})}
+  else if(frac){const f=free/t.w;x[i]=f;st[i]='part';
+   snap({line:L.cut,cur:i,kind:'take',add:i,valueOverride:value,msg:`Only ${free} unit${free===1?'':'s'} of space left, but ${t.id} weighs ${t.w}. Cut it: x[${t.id}] = ${free}/${t.w}${fr(free,t.w)!==free+'/'+t.w?' = '+fr(free,t.w):''}.`});
+   value+=f*t.v;load=W;
+   steps.at(-1).load=W;steps.at(-1).value=value;
+   snap({line:L.cut2,cur:i,kind:'take',msg:`That fraction adds ${fr(free,t.w)} × ${t.v} = ${r2(f*t.v)} value. The knapsack is now exactly full: load ${W}/${W}, value <b>${r2(value)}</b>.`})}
+  else{st[i]='skip';
+   snap({line:L.skip,cur:i,kind:'skip',msg:`Too heavy: ${t.id} needs ${t.w} but only ${free} ${free===1?'unit is':'units are'} free. In 0/1 knapsack you cannot take part of an item, so skip <b>${t.id}</b> and try the next one.`})}
+ }
+ snap({line:L.end,end:true,kind:'ok',msg:''});
+ return steps;
+}
+function best(it,W){
+ const n=it.length,all=[];let b=null;
+ for(let m=0;m<1<<n;m++){const mk=it.map((_,i)=>!!(m>>i&1)),w=it.reduce((a,t,i)=>a+(mk[i]?t.w:0),0),v=it.reduce((a,t,i)=>a+(mk[i]?t.v:0),0);
+  const o={mask:mk,m,w,v,ok:w<=W};all.push(o);if(o.ok&&(!b||v>b.v))b=o}
+ return{all,best:b}}
+
+function mount(root,cfg){
+ let inst=cfg.presets?cfg.presets[0]:cfg.def,it,W,strat='ratio',steps,i=0,timer=null,last=null,cards=[],cache={},bf=null;
+ root.innerHTML=`<div class="bar-top">${cfg.presets?'<span class="lbl">Instance</span><div class="seg ps">'+cfg.presets.map((p,k)=>`<button data-p="${k}">${p.name}</button>`).join('')+'</div>':''}
+   <span class="lbl">Greedy rule</span><div class="seg st">${SN.map(s=>`<button data-s="${s}">${KEYS[s].name}</button>`).join('')}</div>
+   ${cfg.random?'<button class="b" data-x="rand">Random items</button><button class="b" data-x="def">Textbook example</button>':''}</div>
+  <div class="grid"><div class="left">
+   <div class="card"><h4>Items <span class="ord"></span></h4><div class="strip"></div></div>
+   <div class="card"><h4>Knapsack <span class="cap"></span></h4><div class="bag"></div><div class="scale"><span>0</span><span class="wl"></span></div></div>
+   <div class="ctrl"><button class="b" data-a="r">⏮</button><button class="b" data-a="p">◀ Back</button><button class="b p" data-a="n">Next ▶</button><button class="b" data-a="pl">Play</button><input type="range" min="0" value="0"><select><option value="1700">Slow</option><option value="1050" selected>Normal</option><option value="500">Fast</option></select><span class="cnt"></span></div>
+   <div class="msg"></div>
+   ${cfg.chart?'<div class="card"><h4>Value collected vs. capacity used <span>the slope of each segment is the item\'s v/w</span></h4><div class="ch"></div></div>':''}
+  </div><div class="right">
+   <div class="card"><h4>Knapsack so far</h4><div class="kpis"><div class="kpi"><b class="kl">0</b><span>load</span></div><div class="kpi"><b class="kv g">0</b><span>value</span></div><div class="kpi"><b class="kn">0</b><span>items</span></div></div><div class="meter"><i></i></div></div>
+   <div class="card"><h4>Pseudocode</h4><div class="code"></div></div>
+   <div class="card"><h4>Items</h4><table class="tb"></table></div>
+  </div></div>`;
+ const $=s=>root.querySelector(s),strip=$('.strip'),bag=$('.bag'),rng=$('input[type=range]'),code=$('.code');
+ const col=k=>PAL[k%PAL.length];
+ function load(){
+  it=inst.items.map((t,k)=>({...t,c:col(k)}));W=inst.W;cache={};
+  SN.forEach(s=>cache[s]=trace(it,W,s,cfg.frac));
+  bf=cfg.subsets?best(it,W):null;
+  const mw=Math.max(...it.map(t=>t.w));
+  strip.innerHTML='';cards=it.map((t,k)=>{const d=document.createElement('div');d.className='it';
+   d.innerHTML=`<div class="sw" style="background:${t.c}"></div><span class="rk"></span><div class="nm">${t.id}</div><div class="rows"><div><span>v</span><span>${t.v}</span></div><div><span>w</span><span>${t.w}</span></div><div><span>v/w</span><span>${r2(t.v/t.w)}</span></div></div><div class="wb"><i style="width:${t.w/mw*100}%;background:${t.c}"></i></div><div class="tag"></div>`;
+   strip.appendChild(d);return d});
+  bag.style.setProperty('--u',`calc(100% / ${W})`);
+  $('.wl').textContent='W = '+W;$('.cap').textContent=`capacity W = ${W}`;
+  const tb=$('.tb');tb.innerHTML=`<tr><th>Item</th><th>v</th><th>w</th><th>v/w</th><th>x</th><th>gain</th></tr>`+it.map((t,k)=>`<tr id="${root.id}-r${k}"><td><span class="dot" style="background:${t.c}"></span>${t.id}</td><td>${t.v}</td><td>${t.w}</td><td>${r2(t.v/t.w)}</td><td></td><td></td></tr>`).join('');
+  if(cfg.story)cfg.story(inst);
+  setStrat(strat);
+ }
+ function setStrat(s){stop();strat=s;steps=cache[s];last=null;
+  const f=steps.at(-1);f.msg=endMsg(s,f);i=0;
+  code.innerHTML=CODE[cfg.frac?'frac':'zo'](s).map(l=>`<div>${l.replace(/</g,'&lt;')}</div>`).join('');
+  root.querySelectorAll('.st button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  root.querySelectorAll('.ps button').forEach(b=>b.classList.toggle('on',cfg.presets[+b.dataset.p]===inst));
+  if(cfg.subsets)drawSubsets();draw()}
+ function endMsg(s,f){
+  const v=r2(f.value);
+  if(cfg.frac){const o=SN.filter(k=>k!==s).map(k=>`${KEYS[k].name.split(' ')[0].toLowerCase()}-first gets ${r2(cache[k].at(-1).value)}`);
+   const rv=cache.ratio.at(-1).value;
+   if(s==='ratio')return `Done: total value <b>${v}</b> with load ${r2(f.load)}/${W}. This is optimal: no other way of choosing amounts does better (see the exchange argument below). On the same items, ${o.join(' and ')}.`;
+   return `Done: total value <b>${v}</b>. Ratio-first gets ${r2(rv)} on the same items, so sorting by ${KEYS[s].label} ${Math.abs(rv-f.value)<1e-9?'happens to tie here, but it is not optimal in general.':'is not optimal.'}`}
+  const b=bf.best;
+  return `Done: greedy collects <b>${v}</b> with load ${f.load}/${W}, using ${names(it,f.x.map(z=>z>0))}. The best subset is ${names(it,b.mask)} with value <b>${b.v}</b> and weight ${b.w}. `+(f.value<b.v?`Greedy falls short by ${b.v-f.value}.`:'Here greedy happens to find the optimum, but other instances break it.')}
+ function placeCards(order){
+  if(order.every((k,j)=>strip.children[j]===cards[k]))return;
+  const first=cards.map(c=>c.getBoundingClientRect());
+  order.forEach(k=>strip.appendChild(cards[k]));
+  cards.forEach((c,k)=>{const r=c.getBoundingClientRect(),dx=first[k].left-r.left,dy=first[k].top-r.top;
+   if(dx||dy){c.style.transition='none';c.style.transform=`translate(${dx}px,${dy}px)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transition='transform .6s cubic-bezier(.2,.8,.2,1),border-color .25s,opacity .25s,box-shadow .25s';c.style.transform=''}))}})}
+ function draw(){
+  const s=steps[i];
+  rng.max=steps.length-1;rng.value=i;$('.cnt').textContent=`Step ${i} / ${steps.length-1}`;
+  placeCards(s.order);
+  $('.ord').textContent=s.ranked?`sorted by ${KEYS[strat].label}`:'in the given order';
+  cards.forEach((c,k)=>{const st=s.st[k];c.className='it '+st;
+   c.querySelector('.rk').textContent=s.ranked?'#'+(s.order.indexOf(k)+1):'';
+   [...c.querySelectorAll('.rows div')].forEach((r,j)=>r.classList.toggle('k',s.ranked&&j===KEYS[strat].row));
+   c.querySelector('.tag').textContent=st==='take'?'✓ taken':st==='part'?`✓ ${fr(Math.round(s.x[k]*it[k].w),it[k].w)} taken`:st==='skip'?'✗ skipped':st==='cur'?'considering…':''});
+  // bag
+  let h='',at=0;
+  s.order.forEach(k=>{if(s.x[k]>0){const w=s.x[k]*it[k].w;
+   h+=`<div class="seg2${s.x[k]<1?' part':''}${s.add===k&&last===steps[i-1]?' new':''}" style="left:${at/W*100}%;width:${w/W*100}%;background-color:${it[k].c}" title="${it[k].id}">${w/W>.06?it[k].id+(s.x[k]<1?' '+fr(Math.round(s.x[k]*it[k].w),it[k].w):''):''}</div>`;at+=w}});
+  if(s.pv&&s.st[s.cur]==='cur'){const p=s.pv,fits=p.w<=p.free,w=Math.min(p.w,p.free);
+   if(p.free>0)h+=`<div class="pv${fits?'':' no'}" style="left:calc(${p.at/W*100}% + 3px);width:calc(${w/W*100}% - 6px)">${fits?it[s.cur].id+' fits':`${p.w} &gt; ${p.free} free`}</div>`}
+  bag.innerHTML=h;
+  // kpis + table
+  $('.kl').textContent=r2(s.load)+'/'+W;$('.kv').textContent=r2(s.value);$('.kn').textContent=s.x.filter(z=>z>0).length;
+  $('.meter i').style.width=s.load/W*100+'%';
+  it.forEach((t,k)=>{const r=document.getElementById(`${root.id}-r${k}`);r.className=s.cur===k&&!s.end?'cur':'';
+   const x=s.x[k];r.cells[4].textContent=x===0?'0':x===1?'1':fr(Math.round(x*t.w),t.w);r.cells[4].className=x>0?'x1':'x0';
+   r.cells[5].textContent=x>0?r2(x*t.v):'—'});
+  [...code.children].forEach((d,k)=>d.classList.toggle('hl',k===s.line));
+  const m=$('.msg');m.innerHTML=s.msg;m.className='msg '+(s.end?(cfg.frac?(strat==='ratio'?'ok':'bad'):(s.value<bf.best.v?'bad':'ok')):s.kind||'');
+  $('[data-a=p]').disabled=$('[data-a=r]').disabled=i===0;$('[data-a=n]').disabled=i===steps.length-1;
+  if(cfg.chart)drawChart(s);
+  last=s;
+ }
+ function pts(order,x){let c=0,v=0;const p=[[0,0]];order.forEach(k=>{if(x[k]>0){c+=x[k]*it[k].w;v+=x[k]*it[k].v;p.push([c,v])}});return p}
+ function drawChart(s){
+  const L=46,R=96,T=14,B=30,Wd=600,Ht=250,pw=Wd-L-R,ph=Ht-T-B,fin={};SN.forEach(k=>{const f=cache[k].at(-1);fin[k]=pts(f.order,f.x)});
+  const mv=Math.max(...SN.map(k=>cache[k].at(-1).value))*1.08,X=c=>L+c/W*pw,Y=v=>T+ph-v/mv*ph;
+  let g=`<svg viewBox="0 0 ${Wd} ${Ht}">`;
+  const step=W<=20?(W<=10?1:2):5;for(let c=0;c<=W;c+=step)g+=`<line class="gl" x1="${X(c)}" y1="${T}" x2="${X(c)}" y2="${T+ph}"/><text class="tk" x="${X(c)}" y="${Ht-12}" text-anchor="middle">${c}</text>`;
+  const vs=mv>60?20:10;for(let v=0;v<=mv;v+=vs)g+=`<line class="gl" x1="${L}" y1="${Y(v)}" x2="${L+pw}" y2="${Y(v)}"/><text class="tk" x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  g+=`<line class="ax" x1="${L}" y1="${T+ph}" x2="${L+pw}" y2="${T+ph}"/><line class="ax" x1="${L}" y1="${T}" x2="${L}" y2="${T+ph}"/>`;
+  g+=`<text class="tk" x="${L+pw/2}" y="${Ht}" text-anchor="middle">capacity used</text>`;
+  const labs=[];
+  SN.forEach(k=>{const p=k===strat?pts(s.order,s.x):fin[k];
+   g+=`<polyline class="cv s-${k}${k===strat?' on':''}" points="${p.map(q=>X(q[0])+','+Y(q[1])).join(' ')}"/>`;
+   if(k===strat)p.slice(1).forEach(q=>g+=`<circle class="s-${k}" cx="${X(q[0])}" cy="${Y(q[1])}" r="4"/>`);
+   const e=fin[k].at(-1);labs.push({k,y:Y(e[1]),t:`${KEYS[k].name.split(' ')[0]} ${r2(e[1])}`})});
+  labs.sort((a,b)=>a.y-b.y);for(let j=1;j<labs.length;j++)if(labs[j].y-labs[j-1].y<15)labs[j].y=labs[j-1].y+15;
+  labs.forEach(l=>g+=`<text class="cl s-${l.k}" x="${L+pw+8}" y="${l.y+4}" ${l.k===strat?'':'opacity=".7"'}>${l.t}</text>`);
+  $('.ch').innerHTML=g+'</svg>'}
+ function drawSubsets(){
+  const f=cache[strat].at(-1),gm=f.x.map(z=>z>0),host=document.querySelector(cfg.subsets);
+  const list=[...bf.all].sort((a,b)=>(b.ok-a.ok)||(b.v-a.v)||a.m-b.m);
+  host.querySelector('.sbinfo').textContent=`2^${it.length} = ${bf.all.length} subsets, ${bf.all.filter(o=>o.ok).length} fit in W = ${W}`;
+  host.querySelector('.subs').innerHTML=list.map(o=>{const isG=o.mask.every((z,k)=>z===gm[k]),isO=o===bf.best;
+   return `<div class="sb${o.ok?'':' inf'}${isO?' opt':''}${isG?' gr':''}">${isO?'<span class="bd" style="background:var(--ok)">optimal</span>':isG?'<span class="bd" style="background:var(--acc)">greedy</span>':''}<b>${names(it,o.mask)}</b><span class="m">w ${o.w}${o.ok?'':' &gt; '+W} · v ${o.v}</span></div>`}).join('');
+  const fv=trace(it,W,'ratio',true).at(-1).value,mx=fv;
+  const rows=[[`Greedy 0/1 (${KEYS[strat].name})`,f.value,'var(--acc)'],['Optimal 0/1 (all subsets)',bf.best.v,'var(--ok)'],['Fractional optimum',fv,'var(--cur)']];
+  host.querySelector('.ans').innerHTML=rows.map(r=>`<span>${r[0]}</span><div class="tr"><i style="width:${r[1]/mx*100}%;background:${r[2]}"></i></div><b>${r2(r[1])}</b>`).join('')}
+ const go=k=>{i=Math.max(0,Math.min(steps.length-1,k));draw()};
+ function stop(){clearInterval(timer);timer=null;const b=$('[data-a=pl]');if(b)b.textContent='Play'}
+ function play(){stop();if(i>=steps.length-1)go(0);$('[data-a=pl]').textContent='Pause';timer=setInterval(()=>i>=steps.length-1?stop():go(i+1),+$('select').value)}
+ $('[data-a=n]').onclick=()=>{stop();go(i+1)};$('[data-a=p]').onclick=()=>{stop();go(i-1)};$('[data-a=r]').onclick=()=>{stop();go(0)};
+ $('[data-a=pl]').onclick=()=>timer?stop():play();
+ rng.oninput=()=>{stop();go(+rng.value)};
+ root.querySelectorAll('.st button').forEach(b=>b.onclick=()=>setStrat(b.dataset.s));
+ root.querySelectorAll('.ps button').forEach(b=>b.onclick=()=>{inst=cfg.presets[+b.dataset.p];load()});
+ root.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{inst=b.dataset.x==='def'?cfg.def:cfg.random();load()});
+ root._key=e=>{if(e==='ArrowRight'){stop();go(i+1)}if(e==='ArrowLeft'){stop();go(i-1)}};
+ load();
+}
+
+const HS={W:15,items:[{id:'A',v:10,w:2},{id:'B',v:5,w:3},{id:'C',v:15,w:5},{id:'D',v:7,w:7},{id:'E',v:6,w:1},{id:'F',v:18,w:4},{id:'G',v:3,w:1}]};
+function randInst(){for(;;){const its=[...'ABCDEF'].map(id=>({id,v:rnd(4,40),w:rnd(1,10)})),W=rnd(12,22),tot=its.reduce((a,t)=>a+t.w,0);
+ if(tot>=W+5&&new Set(its.map(t=>r2(t.v/t.w))).size===its.length)return{W,items:its}}}
+mount(document.getElementById('k1'),{frac:true,def:HS,random:randInst,chart:true});
+
+const P=[
+ {name:'Every rule fails',W:10,items:[{id:'A',v:28,w:4},{id:'B',v:25,w:6},{id:'C',v:29,w:9},{id:'D',v:9,w:1}],
+  story:'<b>Preset 1: every rule fails.</b> A + B weigh 4 + 6 = 10 and fill the knapsack exactly, worth 53. Ratio-first and lightest-first both grab the tiny item D first. After that, A and B no longer fit together. Value-first takes C (weight 9), which blocks both A and B.'},
+ {name:'CLRS example',W:50,items:[{id:'A',v:60,w:10},{id:'B',v:100,w:20},{id:'C',v:120,w:30}],
+  story:'<b>Preset 2: the CLRS example.</b> Ratio-first takes A then B, after which C (weight 30) no longer fits. That leaves 20 units of capacity unused, for a value of 160. The optimum skips the best-ratio item A and takes B + C = 220. Value-first happens to find it here, but preset 1 defeats it.'}];
+mount(document.getElementById('k2'),{frac:false,presets:P,subsets:'#p2',story:p=>document.querySelector('#p2 .story').innerHTML=p.story});
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button,.panel').forEach(x=>x.classList.remove('on'));
+ b.classList.add('on');document.getElementById(b.dataset.t).classList.add('on')});
+addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;const p=document.querySelector('.panel.on [id^=k]');if(p&&p._key)p._key(e.key)});
+</script>
+</body>
+</html>
