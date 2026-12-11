@@ -1,8 +1,30 @@
 // DSA Interactive Hub - Widgets Data Manifest
-// Generated on: 2026-12-08 23:23:32
+// Generated on: 2026-12-11 22:28:29
 // DO NOT EDIT DIRECTLY: Run 'update_widgets.py' or 'update-widgets.bat' to re-index!
 
 const DSA_WIDGETS = [
+  {
+    "id": "0__me_DSA_Exam_Visualizer",
+    "filename": "widgets/0. Me/DSA_Exam_Visualizer.html",
+    "title": "DSA 1-Hour Exam Interactive Visualizer (Units 1",
+    "subtitle": "5)",
+    "stamp": "5)",
+    "category": "General DSA",
+    "categoryIcon": "📚",
+    "categoryColor": "#c89b3c",
+    "description": "${esc(codeText)} ${rightTitle} — Key Concepts ${notesHtml} `; renderPseudo(-1); } /* ================== STEPPER HELPER ================== */ let timer = null; window._step = null; function stopPlay(){...",
+    "tags": [
+      "General DSA",
+      "Pointers",
+      "Visual Sim"
+    ],
+    "sizeKb": 106.5,
+    "linesCount": 1810,
+    "estimatedMinutes": 15,
+    "lastModified": "Dec 11, 2026",
+    "timestamp": 1797001940,
+    "subfolder": "0. Me"
+  },
   {
     "id": "aiml_algorithms",
     "filename": "widgets/AIML/algorithms.html",

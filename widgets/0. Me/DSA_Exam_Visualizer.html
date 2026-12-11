@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DSA 1-Hour Exam Interactive Visualizer (Units 1–5)</title>
+<style>
+:root{
+  --bg:#f8fafc;--card:#ffffff;--card2:#f1f5f9;--ink:#0f172a;--mut:#475569;--line:#cbd5e1;
+  --acc:#2563eb;--accbg:#dbeafe;--ok:#16a34a;--okbg:#dcfce7;--warn:#d97706;--warnbg:#fef3c7;--bad:#dc2626;--badbg:#fee2e2;
+  --codebg:#0f172a;--codeink:#f1f5f9;
+  --sans:'Segoe UI',system-ui,-apple-system,sans-serif;--mono:'Consolas','Courier New',monospace;
+}
+body.dark{
+  --bg:#0b1120;--card:#111827;--card2:#1e293b;--ink:#f1f5f9;--mut:#94a3b8;--line:#334155;
+  --acc:#60a5fa;--accbg:#1e3a8a44;--ok:#4ade80;--okbg:#14532d55;--warn:#fbbf24;--warnbg:#78350f55;--bad:#f87171;--badbg:#7f1d1d55;
+  --codebg:#090d16;--codeink:#f1f5f9;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45}
+header{background:linear-gradient(135deg,#090d16,#1e1b4b);color:#fff;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #334155}
+header h1{margin:0;font-size:18px}
+header .sub{font-size:12px;color:#cbd5e1}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:6px 11px;border-radius:7px;cursor:pointer;font:600 12.5px var(--sans)}
+.btn:hover:not(:disabled){border-color:var(--acc);background:var(--accbg)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.pri:hover:not(:disabled){opacity:.9}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.unit-nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+.u-btn{border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:7px 13px;border-radius:8px;cursor:pointer;font:600 13px var(--sans)}
+.u-btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sub-nav{display:flex;flex-wrap:wrap;gap:6px;padding:8px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
+.s-btn{border:1px solid var(--line);background:var(--card);color:var(--mut);padding:5px 11px;border-radius:999px;cursor:pointer;font:600 12px var(--sans)}
+.s-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:1320px;margin:0 auto;padding:14px 16px 32px}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--accbg);color:var(--acc);font-weight:700}
+.ctrl{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+input,select{border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:5px 8px;border-radius:6px;font:13px var(--sans)}
+input[type=number]{width:68px}
+.msg{background:var(--card2);border-left:4px solid var(--acc);padding:8px 11px;border-radius:0 7px 7px 0;margin-top:8px;font-size:13px;min-height:42px}
+.msg.ok{border-left-color:var(--ok);background:var(--okbg)}
+.msg.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.msg.bad{border-left-color:var(--bad);background:var(--badbg)}
+.stmt-bar{margin-top:8px;padding:6px 10px;border-radius:6px;background:var(--codebg);color:#93c5fd;border:1px solid var(--line);font:12px/1.4 var(--mono)}
+.pseudo-box{background:var(--codebg);color:var(--codeink);border:1px solid var(--line);border-radius:8px;padding:6px 4px;font:12px/1.55 var(--mono);overflow-x:auto}
+.pline{display:flex;gap:8px;padding:1px 8px;border-radius:4px;white-space:pre-wrap}
+.pline .ln{color:#64748b;min-width:18px;user-select:none;text-align:right}
+.pline.hl{background:rgba(251,191,36,0.22);outline:1px solid #fbbf24;color:#fef3c7;font-weight:600}
+pre.code{margin:0;background:var(--codebg);color:var(--codeink);border:1px solid var(--line);padding:10px 12px;border-radius:8px;font:11.8px/1.45 var(--mono);overflow-x:auto;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:center}
+th{background:var(--card2);font-weight:700}
+td.hl{background:var(--warnbg);font-weight:700}
+td.ok{background:var(--okbg);font-weight:700}
+td.bad{background:var(--badbg);font-weight:700}
+.viz-box{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:12px;min-height:200px;overflow:auto}
+.row-flex{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cell{min-width:44px;padding:7px 9px;border:1.5px solid var(--line);background:var(--card);border-radius:6px;text-align:center;font-family:var(--mono);font-size:12.5px;transition:.15s}
+.cell.cur{border-color:var(--warn);background:var(--warnbg);font-weight:700}
+.cell.ok{border-color:var(--ok);background:var(--okbg);font-weight:700}
+.cell.bad{border-color:var(--bad);background:var(--badbg);font-weight:700}
+.cell.acc{border-color:var(--acc);background:var(--accbg);font-weight:700}
+.bar-wrap{display:flex;align-items:flex-end;gap:5px;height:165px;padding:10px 6px 4px}
+.bar{flex:1;min-width:24px;background:var(--acc);color:#fff;border-radius:5px 5px 0 0;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:4px;font:700 12px var(--mono);transition:.15s}
+.bar.cur{background:var(--warn);color:#000}
+.bar.ok{background:var(--ok)}
+.bar.bad{background:var(--bad)}
+svg{width:100%;height:auto;display:block}
+.note-list{margin:4px 0 0;padding-left:18px;font-size:13px}
+.note-list li{margin-bottom:4px}
+</style>
+</head>
+<body class="dark">
+<header>
+  <div>
+    <h1>DSA 1-Hour Exam Interactive Visualizer (Step-by-Step + Pseudocode + Code)</h1>
+    <div class="sub">Theory: Unit 1 &amp; Unit 5 | Practical: Unit 2 (C), Unit 3 &amp; Unit 4 (Pure Python, NO libraries) &nbsp;|&nbsp; Tip: Use &larr; / &rarr; arrow keys to step!</div>
+  </div>
+  <div class="hdr-right">
+    <button class="btn" id="themeBtn" onclick="toggleTheme()">Light Mode</button>
+  </div>
+</header>
+
+<nav class="unit-nav" id="unitNav"></nav>
+<nav class="sub-nav" id="subNav"></nav>
+<main id="app"></main>
+
+<script>
+const UNITS = [
+  { id:'u1', label:'Unit 1: Theory & Algos', topics:[
+    { id:'u1_asymp', label:'Asymptotic & Loops' },
+    { id:'u1_mem', label:'2D Arrays & Pointers/malloc' },
+    { id:'u1_search', label:'Linear vs Binary Search' },
+    { id:'u1_sort', label:'Merge & Quick Sort' },
+    { id:'u1_hash', label:'Hashing & Tombstones' }
+  ]},
+  { id:'u2', label:'Unit 2: Linear (C)', topics:[
+    { id:'u2_ll', label:'Singly & Doubly LL' },
+    { id:'u2_stack', label:'Stack, Brackets & Postfix' },
+    { id:'u2_queue', label:'Circular Queue & Deque' },
+    { id:'u2_pq_multi', label:'Priority Q, Multi-Stack & 2-Stack Q' }
+  ]},
+  { id:'u3', label:'Unit 3: Trees & Graphs (Py)', topics:[
+    { id:'u3_bst', label:'BST (Node & Array) + Traversals' },
+    { id:'u3_avl', label:'AVL Rotations' },
+    { id:'u3_btree', label:'B-Tree (Proactive Split)' },
+    { id:'u3_heap', label:'Min / Max Heap' },
+    { id:'u3_graph', label:"BFS, DFS & Kahn's Topo" }
+  ]},
+  { id:'u4', label:'Unit 4: Greedy & DP (Py)', topics:[
+    { id:'u4_graph', label:'Dijkstra, Prim & Kruskal' },
+    { id:'u4_knap', label:'0/1 DP vs Fractional Knapsack' },
+    { id:'u4_dp_sp', label:'Bellman-Ford & Floyd-Warshall' }
+  ]},
+  { id:'u5', label:'Unit 5: Complexity (Theory)', topics:[
+    { id:'u5_classes', label:'P, NP, NPC & NP-Hard (+ Verifier)' },
+    { id:'u5_red', label:'HC <=p TSP Reduction' }
+  ]}
+];
+
+let curUnit = 'u1', curTopic = 'u1_asymp';
+function toggleTheme(){
+  document.body.classList.toggle('dark');
+  document.getElementById('themeBtn').textContent = document.body.classList.contains('dark') ? 'Light Mode' : 'Dark Mode';
+}
+
+function renderNav(){
+  document.getElementById('unitNav').innerHTML = UNITS.map(u => `<button class="u-btn ${u.id===curUnit?'on':''}" onclick="selectUnit('${u.id}')">${u.label}</button>`).join('');
+  const unit = UNITS.find(u=>u.id===curUnit);
+  document.getElementById('subNav').innerHTML = unit.topics.map(t => `<button class="s-btn ${t.id===curTopic?'on':''}" onclick="selectTopic('${t.id}')">${t.label}</button>`).join('');
+}
+function selectUnit(id){
+  curUnit = id; curTopic = UNITS.find(u=>u.id===id).topics[0].id;
+  renderNav(); renderTopic();
+}
+function selectTopic(id){ curTopic = id; renderNav(); renderTopic(); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+let curPseudo = [];
+function renderPseudo(activeLn){
+  const el = document.getElementById('pseudoBox');
+  if(!el) return;
+  el.innerHTML = curPseudo.map((txt,i)=>`<div class="pline ${i===activeLn?'hl':''}"><span class="ln">${i+1}</span><span>${esc(txt)}</span></div>`).join('');
+}
+function setPseudo(lines, activeLn=-1){ curPseudo = lines; renderPseudo(activeLn); }
+
+function layout(leftHtml, rightTitle, rightTag, pseudoLines, codeText, notesHtml){
+  curPseudo = pseudoLines;
+  document.getElementById('app').innerHTML = `
+  <div class="grid">
+    <div>${leftHtml}</div>
+    <div>
+      <div class="card">
+        <h2>Live Step-by-Step Pseudocode <span class="tag">Traces Active Line</span></h2>
+        <div class="pseudo-box" id="pseudoBox"></div>
+        <div class="stmt-bar" id="stmtBar">Statement / State: Ready</div>
+      </div>
+      <div class="card">
+        <h2>Exam-Ready Code <span class="tag">${rightTag}</span></h2>
+        <pre class="code">${esc(codeText)}</pre>
+      </div>
+      <div class="card">
+        <h2>${rightTitle} — Key Concepts</h2>
+        <ul class="note-list">${notesHtml}</ul>
+      </div>
+    </div>
+  </div>`;
+  renderPseudo(-1);
+}
+
+/* ================== STEPPER HELPER ================== */
+let timer = null;
+window._step = null;
+function stopPlay(){ if(timer){ clearInterval(timer); timer = null; } }
+function makeStepper(steps, renderStep){
+  stopPlay();
+  if(!steps || !steps.length) return;
+  let idx = 0;
+  window._step = {
+    go(d){ idx = Math.max(0, Math.min(steps.length-1, idx + d)); draw(); },
+    set(i){ idx = Math.max(0, Math.min(steps.length-1, i)); draw(); },
+    play(){
+      if(timer){ stopPlay(); draw(); return; }
+      timer = setInterval(()=>{ if(idx < steps.length-1){ idx++; draw(); } else { stopPlay(); draw(); } }, 750);
+      draw();
+    }
+  };
+  function draw(){
+    const st = steps[idx];
+    renderStep(st, idx, steps.length);
+    renderPseudo(st.ln !== undefined ? st.ln : -1);
+    const sb = document.getElementById('stmtBar');
+    if(sb) sb.textContent = 'Statement / State: ' + (st.stmt || st.msg || '—');
+    const pb = document.getElementById('playBtn');
+    if(pb) pb.textContent = timer ? 'Pause' : 'Play';
+    const cnt = document.getElementById('stepCnt');
+    if(cnt) cnt.textContent = `Step ${idx+1} / ${steps.length}`;
+  }
+  draw();
+}
+document.addEventListener('keydown', e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if(window._step){
+    if(e.key==='ArrowLeft') window._step.go(-1);
+    if(e.key==='ArrowRight') window._step.go(1);
+  }
+});
+
+function stepperControls(extra=''){
+  return `${extra}
+    <button class="btn" onclick="_step && _step.go(-1)">&larr; Step</button>
+    <button class="btn" onclick="_step && _step.go(1)">Step &rarr;</button>
+    <button class="btn pri" id="playBtn" onclick="_step && _step.play()">Play</button>
+    <span id="stepCnt" style="font-size:12px;color:var(--mut)"></span>`;
+}
+
+function renderTopic(){
+  stopPlay(); window._step = null;
+  ({
+    u1_asymp, u1_mem, u1_search, u1_sort, u1_hash,
+    u2_ll, u2_stack, u2_queue, u2_pq_multi,
+    u3_bst, u3_avl, u3_btree, u3_heap, u3_graph,
+    u4_graph, u4_knap, u4_dp_sp,
+    u5_classes, u5_red
+  })[curTopic]();
+}
+
+/* ---------- UNIT 1.1 ASYMPTOTIC & LOOPS ---------- */
+function u1_asymp(){
+  const left = `<div class="card">
+    <h2>Asymptotic Growth &amp; Step-by-Step Loop Tracer <span class="tag">UNIT 1 THEORY</span></h2>
+    <div class="ctrl">
+      <label>Trace n:</label><input type="number" id="nIn" value="6" min="2" max="10" onchange="runLoop()">
+      <select id="loopSel" onchange="runLoop()">
+        <option value="harm">Harmonic Loop: for i in 1..n, j in range(1, n, i) [MTE Q1]</option>
+        <option value="tri">Triangular Loop: for i in 0..n-1, j in i+1..n [CIA1 Q2b]</option>
+        <option value="log">Doubling Loop: while j &lt; n: j *= 2 [O(log n)]</option>
+      </select>
+      ${stepperControls('<button class="btn pri" onclick="runLoop()">Trace</button>')}
+    </div>
+    <div class="viz-box" id="asympViz"></div>
+    <div class="msg" id="asympMsg"></div>
+  </div>`;
+  const notes = `
+    <li><b>Big-O (Upper):</b> <code>f(n) &le; c&middot;g(n)</code> (Worst case). <b>Big-&Omega; (Lower):</b> <code>f(n) &ge; c&middot;g(n)</code> (Best case).</li>
+    <li><b>Big-&Theta; (Tight):</b> <code>c1&middot;g(n) &le; f(n) &le; c2&middot;g(n)</code>.</li>
+    <li><b>Order:</b> <code>O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(2ⁿ) &lt; O(n!)</code>.</li>`;
+  const code = `# 1. Harmonic Loop -> Sum(n/i) = O(n log n)
+count = 0
+for i in range(1, n + 1):
+    for j in range(1, n, i):
+        count += 1
+
+# 2. Triangular Loop -> n(n-1)/2 = O(n^2)
+for i in range(n - 1):
+    for j in range(i + 1, n):
+        if arr[i] == arr[j]:
+            count += 1
+
+# 3. Doubling Loop -> O(log n)
+j = 1
+while j < n:
+    count += 1
+    j *= 2`;
+  layout(left, 'Asymptotic Notations', 'U1 — Python', [], code, notes);
+
+  window.runLoop = ()=>{
+    const n = Math.min(10, Math.max(2, +document.getElementById('nIn').value||6));
+    const mode = document.getElementById('loopSel').value;
+    let pseudo=[], steps=[], count=0;
+    if(mode==='harm'){
+      pseudo = [
+        'count = 0',
+        'for i = 1 to n:',
+        '    for j = 1 to n-1 step i:',
+        '        count = count + 1',
+        'return count  // Total ≈ n ln n => O(n log n)'
+      ];
+      steps.push({ln:0, i:'-', j:'-', count:0, log:[], stmt:`Init count = 0 (n = ${n})`, msg:'Initialize counter to 0.'});
+      let hist=[];
+      for(let i=1;i<=n;i++){
+        let row=0;
+        steps.push({ln:1, i, j:'-', count, log:[...hist], stmt:`Outer loop i = ${i}`, msg:`Outer iteration i = ${i}. Inner loop steps by +${i}.`});
+        for(let j=1;j<n;j+=i){
+          count++; row++;
+          steps.push({ln:3, i, j, count, log:[...hist, `i=${i}: ${row} hits`], stmt:`i=${i}, j=${j} -> count=${count}`, msg:`Executed body for (i=${i}, j=${j}). count = ${count}.`});
+        }
+        hist.push(`i=${i}: ${row} hits`);
+      }
+      steps.push({ln:4, i:n, j:'done', count, ok:true, log:hist, stmt:`Done! count = ${count} ≈ n log n`, msg:`Finished! Exact count = ${count}. Since sum(n/i) ≈ n ln n, Big-O is O(n log n).`});
+    } else if(mode==='tri'){
+      pseudo = [
+        'count = 0',
+        'for i = 0 to n - 2:',
+        '    for j = i + 1 to n - 1:',
+        '        count = count + 1  // compare arr[i], arr[j]',
+        'return count  // Exact = n(n-1)/2 => O(n^2)'
+      ];
+      steps.push({ln:0, i:'-', j:'-', count:0, log:[], stmt:`Init count = 0 (n = ${n})`, msg:'Initialize count = 0.'});
+      let hist=[];
+      for(let i=0;i<n-1;i++){
+        let row=0;
+        steps.push({ln:1, i, j:'-', count, log:[...hist], stmt:`Outer loop i = ${i}`, msg:`Pick i = ${i}. Compare with all j > ${i}.`});
+        for(let j=i+1;j<n;j++){
+          count++; row++;
+          steps.push({ln:3, i, j, count, log:[...hist, `i=${i}: ${row} comps`], stmt:`compare(arr[${i}], arr[${j}]) -> count=${count}`, msg:`Pair (${i}, ${j}) compared. count = ${count}.`});
+        }
+        hist.push(`i=${i}: ${row} comps`);
+      }
+      steps.push({ln:4, i:n-2, j:'done', count, ok:true, log:hist, stmt:`Done! Exact = ${n}*(${n-1})/2 = ${count} => O(n^2)`, msg:`Exact count = n(n-1)/2 = ${count}. Big-O = O(n²).`});
+    } else {
+      pseudo = [
+        'count = 0; j = 1',
+        'while j < n:',
+        '    count = count + 1',
+        '    j = j * 2',
+        'return count  // ceil(log2 n) => O(log n)'
+      ];
+      steps.push({ln:0, i:'-', j:1, count:0, log:[], stmt:`count = 0, j = 1 (n = ${n})`, msg:'Start j at 1.'});
+      let j=1, hist=[];
+      while(j<n){
+        count++; hist.push(`j=${j}`);
+        steps.push({ln:2, i:'-', j, count, log:[...hist], stmt:`j=${j} < ${n} -> count=${count}`, msg:`j=${j} < ${n}: body executes (count = ${count}).`});
+        j*=2;
+        steps.push({ln:3, i:'-', j, count, log:[...hist], stmt:`Double j -> j = ${j}`, msg:`Multiply j by 2 -> j = ${j}.`});
+      }
+      steps.push({ln:4, i:'-', j, count, ok:true, log:hist, stmt:`j=${j} >= ${n} -> Stop! count=${count} => O(log n)`, msg:`Loop stopped in ${count} steps -> O(log n).`});
+    }
+    setPseudo(pseudo);
+    const growths = [['O(1)',1],['O(log n)',Math.ceil(Math.log2(n))],['O(n)',n],['O(n log n)',Math.round(n*Math.log2(n))],['O(n²)',n*n],['O(2ⁿ)',Math.pow(2,n)]];
+    makeStepper(steps, st=>{
+      document.getElementById('asympViz').innerHTML = `
+        <div class="row-flex" style="margin-bottom:10px">
+          <div class="cell cur"><b>i</b><br>${st.i}</div>
+          <div class="cell cur"><b>j</b><br>${st.j}</div>
+          <div class="cell ok"><b>count</b><br>${st.count}</div>
+          ${growths.map(([k,v])=>`<div class="cell"><small>${k} (n=${n})</small><br>${v}</div>`).join('')}
+        </div>
+        <div class="row-flex">${st.log.map(x=>`<div class="cell acc">${x}</div>`).join('')}</div>`;
+      const m=document.getElementById('asympMsg'); m.className='msg '+(st.ok?'ok':''); m.textContent=st.msg;
+    });
+  };
+  window.runLoop();
+}
+
+/* ---------- UNIT 1.2 2D ARRAYS & POINTERS / MALLOC ---------- */
+function u1_mem(){
+  const R=3, C=4, base=1000, w=4;
+  const left = `<div class="card">
+    <h2>2D Array Addressing &amp; malloc Walkthrough <span class="tag">UNIT 1</span></h2>
+    <div class="ctrl">
+      <select id="memMode" onchange="runMem()">
+        <option value="row">2D Row-Major: Base + (i*C + j)*w</option>
+        <option value="col">2D Column-Major: Base + (j*R + i)*w</option>
+        <option value="dma">DMA Walkthrough: malloc -> use -> free -> NULL</option>
+      </select>
+      <label>i:</label><input type="number" id="mI" value="2" min="0" max="2" onchange="runMem()">
+      <label>j:</label><input type="number" id="mJ" value="1" min="0" max="3" onchange="runMem()">
+      ${stepperControls('<button class="btn pri" onclick="runMem()">Trace</button>')}
+    </div>
+    <div class="viz-box" id="memViz"></div>
+    <div class="msg" id="memMsg"></div>
+  </div>`;
+  const code = `// 2D Array Address (0-indexed, R rows, C cols, element size w)
+Row-Major A[i][j] = Base + (i * C + j) * w
+Col-Major A[i][j] = Base + (j * R + i) * w
+
+// Dynamic Memory Allocation in C (<stdlib.h>)
+int *p = (int*)malloc(3 * sizeof(int)); // Heap alloc (garbage)
+if (!p) return 1;                       // Always NULL check!
+p[0] = 10; p[1] = 20; p[2] = 30;
+p = (int*)realloc(p, 5 * sizeof(int));  // Resize block
+free(p);                                // Release heap memory
+p = NULL;                               // Prevent dangling ptr!`;
+  const notes = `
+    <li><b>O(1) Access:</b> Contiguous RAM lets the CPU jump directly to any <code>A[i][j]</code> using 1 formula.</li>
+    <li><b>malloc vs calloc:</b> <code>malloc</code> leaves garbage; <code>calloc(n, sz)</code> zeros all bytes.</li>
+    <li><b>Memory Leak vs Dangling Ptr:</b> Forgetting <code>free()</code> leaks RAM; using <code>p</code> after <code>free(p)</code> is a dangling pointer.</li>`;
+  layout(left, 'Arrays, Pointers & DMA', 'U1 — C Pointers & Arrays', [], code, notes);
+
+  window.runMem = ()=>{
+    const mode=document.getElementById('memMode').value;
+    const ti=Math.min(2,Math.max(0,+document.getElementById('mI').value||0));
+    const tj=Math.min(3,Math.max(0,+document.getElementById('mJ').value||0));
+    if(mode==='dma'){
+      const pseudo = [
+        'int *p = (int*)malloc(3 * sizeof(int))',
+        'if (p == NULL) exit(1)',
+        'p[0] = 10; *(p + 1) = 20; p[2] = 30',
+        'free(p)   // return heap block to OS',
+        'p = NULL  // prevent dangling pointer'
+      ];
+      const steps = [
+        {ln:0, st:'malloc', p:'0x5000', mem:['?','?','?'], stmt:'p = malloc(12 bytes) -> Heap 0x5000 (uninitialized)', msg:'malloc reserves 3 ints on the Heap. Contents are garbage (?) initially.'},
+        {ln:1, st:'chk', p:'0x5000', mem:['?','?','?'], stmt:'p != NULL (allocation succeeded)', msg:'Always check if malloc returned NULL before dereferencing!'},
+        {ln:2, st:'fill', p:'0x5000', mem:[10,20,30], stmt:'*(p+1) adds 1*sizeof(int) = +4 bytes', msg:'Pointer arithmetic: p[i] is identical to *(p + i). Values written to heap.'},
+        {ln:3, st:'freed', p:'0x5000 (DANGLING!)', mem:['FREED','FREED','FREED'], bad:true, stmt:'free(p) releases heap, but p still holds 0x5000!', msg:'Heap memory is freed, yet p still points to 0x5000 (dangling pointer if used now!).'},
+        {ln:4, st:'safe', p:'NULL', mem:['FREED','FREED','FREED'], ok:true, stmt:'p = NULL (safe! zero leaks, no dangling ptr)', msg:'Setting p = NULL after free(p) prevents accidental use-after-free bugs.'}
+      ];
+      setPseudo(pseudo);
+      makeStepper(steps, s=>{
+        document.getElementById('memViz').innerHTML = `
+          <div class="row-flex" style="margin-bottom:10px">
+            <div class="cell ${s.bad?'bad':s.ok?'ok':'acc'}"><b>Stack Ptr p</b><br>${s.p}</div>
+            <span style="font-size:18px">&rarr;</span>
+            ${s.mem.map((v,idx)=>`<div class="cell ${s.bad||s.ok?'bad':'ok'}"><small>Heap +${idx*4}</small><br><b>${v}</b></div>`).join('')}
+          </div>`;
+        const m=document.getElementById('memMsg'); m.className='msg '+(s.bad?'bad':s.ok?'ok':''); m.textContent=s.msg;
+      });
+      return;
+    }
+    const isRow = mode==='row';
+    const pseudo = [
+      `Base = 1000, R = 3, C = 4, w = 4 bytes`,
+      isRow ? `row_skip = i * C` : `col_skip = j * R`,
+      isRow ? `elem_offset = row_skip + j` : `elem_offset = col_skip + i`,
+      `byte_offset = elem_offset * w`,
+      `address = Base + byte_offset`
+    ];
+    const skip = isRow ? ti*C : tj*R;
+    const elemOff = isRow ? skip+tj : skip+ti;
+    const byteOff = elemOff*w;
+    const addr = base + byteOff;
+    const steps = [
+      {ln:0, hl:-1, stmt:`Base=1000, target=A[${ti}][${tj}]`, msg:`Goal: locate A[${ti}][${tj}] in contiguous RAM.`},
+      {ln:1, hl:'skip', stmt:isRow?`Skip ${ti} full rows: ${ti}*${C} = ${skip}`:`Skip ${tj} full cols: ${tj}*${R} = ${skip}`, msg:isRow?`Skip ${ti} rows of ${C} elements = ${skip} slots.`:`Skip ${tj} columns of ${R} elements = ${skip} slots.`},
+      {ln:2, hl:elemOff, stmt:`elem_offset = ${skip} + ${isRow?tj:ti} = ${elemOff}`, msg:`Add offset within the ${isRow?'row':'column'} -> slot #${elemOff}.`},
+      {ln:3, hl:elemOff, stmt:`byte_offset = ${elemOff} * 4 = ${byteOff} bytes`, msg:`Multiply slot index by element size (4 bytes) = +${byteOff} bytes.`},
+      {ln:4, hl:elemOff, ok:true, stmt:`address = 1000 + ${byteOff} = ${addr}`, msg:`Final address of A[${ti}][${tj}] = ${addr}!`}
+    ];
+    setPseudo(pseudo);
+    makeStepper(steps, st=>{
+      let tbl = '<b>Logical 3x4 Grid:</b><table>';
+      for(let i=0;i<R;i++) tbl += '<tr>' + Array.from({length:C},(_,j)=>`<td class="${i===ti&&j===tj?'hl':''}">A[${i}][${j}]</td>`).join('') + '</tr>';
+      tbl += '</table><b style="display:block;margin-top:8px">Contiguous RAM Layout:</b><div class="row-flex" style="margin-top:4px">';
+      for(let idx=0;idx<R*C;idx++){
+        const ri = isRow ? Math.floor(idx/C) : idx%R, rj = isRow ? idx%C : Math.floor(idx/R);
+        const cls = idx===st.hl ? (st.ok?'ok':'cur') : (st.hl==='skip' && idx<skip ? 'acc' : '');
+        tbl += `<div class="cell ${cls}" style="min-width:58px"><small>${base+idx*w}</small><br><b>A[${ri}][${rj}]</b></div>`;
+      }
+      document.getElementById('memViz').innerHTML = tbl + '</div>';
+      const m=document.getElementById('memMsg'); m.className='msg '+(st.ok?'ok':''); m.textContent=st.msg;
+    });
+  };
+  window.runMem();
+}
+
+/* ---------- UNIT 1.3 SEARCH ---------- */
+function u1_search(){
+  const left = `<div class="card">
+    <h2>Linear Search vs Binary Search <span class="tag">UNIT 1</span></h2>
+    <div class="ctrl">
+      <select id="srchType" onchange="runSearch()"><option value="bin">Binary Search (Sorted)</option><option value="lin">Linear Search</option></select>
+      <label>Array:</label><input id="srchArr" value="5, 11, 18, 24, 30, 37, 45, 52, 60, 68" style="width:210px">
+      <label>Key:</label><input type="number" id="srchKey" value="52">
+      ${stepperControls('<button class="btn pri" onclick="runSearch()">Trace</button>')}
+    </div>
+    <div class="viz-box" id="srchViz"></div>
+    <div class="msg" id="srchMsg"></div>
+  </div>`;
+  const code = `# Binary Search — O(log n) worst, O(1) space
+def binary_search(arr, key):
+    low, high = 0, len(arr) - 1
+    while low <= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == key:
+            return mid
+        elif arr[mid] < key:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return -1
+
+# Linear Search — O(n) worst, works on unsorted
+def linear_search(arr, key):
+    for i in range(len(arr)):
+        if arr[i] == key:
+            return i
+    return -1`;
+  const notes = `
+    <li><b>Precondition:</b> Binary Search requires <b>sorted data</b> + O(1) random access (fails on linked lists).</li>
+    <li><b>Recurrence:</b> <code>T(n) = T(n/2) + c &rArr; O(log n)</code>.</li>`;
+  layout(left, 'Searching Algorithms', 'U1 — Python', [], code, notes);
+
+  window.runSearch = ()=>{
+    const arr = document.getElementById('srchArr').value.split(',').map(x=>+x.trim()).filter(x=>!isNaN(x));
+    const key = +document.getElementById('srchKey').value;
+    const mode = document.getElementById('srchType').value;
+    const steps = [];
+    if(mode==='lin'){
+      setPseudo([
+        'for i = 0 to n - 1:',
+        '    if A[i] == key: return i   // FOUND',
+        'return -1                      // NOT FOUND'
+      ]);
+      for(let i=0;i<arr.length;i++){
+        steps.push({ln:0, i, found:-1, stmt:`i = ${i}, checking A[${i}] = ${arr[i]} vs ${key}`, msg:`Compare A[${i}] (${arr[i]}) with ${key}.`});
+        if(arr[i]===key){ steps.push({ln:1, i, found:i, stmt:`A[${i}] == ${key} -> return ${i}`, msg:`FOUND ${key} at index ${i} in ${i+1} comparisons!`}); break; }
+        if(i===arr.length-1) steps.push({ln:2, i:-1, found:-2, stmt:`Loop finished -> return -1`, msg:`Key ${key} NOT FOUND (${arr.length} comparisons).`});
+      }
+    } else {
+      setPseudo([
+        'low = 0; high = n - 1',
+        'while low <= high:',
+        '    mid = low + (high - low) // 2',
+        '    if A[mid] == key: return mid',
+        '    else if A[mid] < key: low = mid + 1',
+        '    else: high = mid - 1',
+        'return -1'
+      ]);
+      let lo=0, hi=arr.length-1, comps=0;
+      steps.push({ln:0, lo, hi, mid:-1, found:-1, stmt:`low=0, high=${hi}, key=${key}`, msg:`Initialize search range [0..${hi}].`});
+      while(lo<=hi){
+        const mid = lo + Math.floor((hi-lo)/2); comps++;
+        steps.push({ln:2, lo, hi, mid, found:-1, stmt:`mid = ${lo} + (${hi}-${lo})//2 = ${mid} (A[mid]=${arr[mid]})`, msg:`Check middle index ${mid} (value ${arr[mid]}).`});
+        if(arr[mid]===key){ steps.push({ln:3, lo, hi, mid, found:mid, stmt:`A[${mid}] == ${key} -> return ${mid}`, msg:`FOUND ${key} at index ${mid} in ${comps} comparisons!`}); break; }
+        else if(arr[mid]<key){ steps.push({ln:4, lo, hi, mid, found:-1, stmt:`${arr[mid]} < ${key} -> low = ${mid+1}`, msg:`${arr[mid]} < ${key}, discard left half -> low = ${mid+1}.`}); lo=mid+1; }
+        else { steps.push({ln:5, lo, hi, mid, found:-1, stmt:`${arr[mid]} > ${key} -> high = ${mid-1}`, msg:`${arr[mid]} > ${key}, discard right half -> high = ${mid-1}.`}); hi=mid-1; }
+      }
+      if(lo>hi) steps.push({ln:6, lo, hi, mid:-1, found:-2, stmt:`low(${lo}) > high(${hi}) -> return -1`, msg:`Range empty -> NOT FOUND (${comps} comparisons).`});
+    }
+    if(!steps.length) steps.push({ln:0, msg:'Empty array.'});
+    makeStepper(steps, st=>{
+      document.getElementById('srchViz').innerHTML = `<div class="row-flex">${arr.map((v,idx)=>{
+        let cls='cell';
+        if(st.found===idx) cls+=' ok';
+        else if(mode==='bin' && idx===st.mid) cls+=' cur';
+        else if(mode==='lin' && idx===st.i) cls+=' cur';
+        else if(mode==='bin' && (idx<st.lo || idx>st.hi)) cls+=' bad';
+        return `<div class="${cls}"><small style="color:var(--mut)">[${idx}]</small><br><b>${v}</b></div>`;
+      }).join('')}</div>`;
+      const m=document.getElementById('srchMsg'); m.className='msg '+(st.found>=0?'ok':st.found===-2?'bad':''); m.textContent=st.msg;
+    });
+  };
+  window.runSearch();
+}
+
+/* ---------- UNIT 1.4 MERGE & QUICK SORT ---------- */
+function u1_sort(){
+  const left = `<div class="card">
+    <h2>Merge Sort vs Quick Sort <span class="tag">UNIT 1</span></h2>
+    <div class="ctrl">
+      <select id="sortAlg" onchange="runSort()"><option value="quick">Quick Sort (Partition)</option><option value="merge">Merge Sort (Divide &amp; Merge)</option></select>
+      <input id="sortArr" value="38, 27, 43, 3, 9, 82, 10" style="width:190px">
+      ${stepperControls('<button class="btn pri" onclick="runSort()">Run</button>')}
+    </div>
+    <div class="viz-box" id="sortViz"></div>
+    <div class="msg" id="sortMsg"></div>
+  </div>`;
+  const code = `# Quick Sort — Avg O(n log n), Worst O(n^2), In-place
+def partition(a, lo, hi):
+    pivot, i = a[hi], lo - 1
+    for j in range(lo, hi):
+        if a[j] <= pivot:
+            i += 1; a[i], a[j] = a[j], a[i]
+    a[i + 1], a[hi] = a[hi], a[i + 1]
+    return i + 1
+
+def quick_sort(a, lo, hi):
+    if lo < hi:
+        p = partition(a, lo, hi)
+        quick_sort(a, lo, p - 1); quick_sort(a, p + 1, hi)
+
+# Merge Sort — Always Theta(n log n), O(n) space, Stable
+def merge_sort(a):
+    if len(a) <= 1: return a
+    m = len(a) // 2
+    L, R = merge_sort(a[:m]), merge_sort(a[m:])
+    res, i, j = [], 0, 0
+    while i < len(L) and j < len(R):
+        if L[i] <= R[j]: res.append(L[i]); i += 1
+        else:            res.append(R[j]); j += 1
+    return res + L[i:] + R[j:]`;
+  const notes = `
+    <li><b>Merge Sort:</b> Best/Avg/Worst = <b>&Theta;(n log n)</b>, Space = <b>O(n)</b>, Stable = Yes.</li>
+    <li><b>Quick Sort:</b> Avg = <b>&Theta;(n log n)</b>, Worst = <b>O(n²)</b> (sorted + bad pivot), In-place, NOT stable.</li>`;
+  layout(left, 'Divide & Conquer Sorting', 'U1 — Python', [], code, notes);
+
+  window.runSort = ()=>{
+    const a = document.getElementById('sortArr').value.split(',').map(x=>+x.trim()).filter(x=>!isNaN(x));
+    const alg = document.getElementById('sortAlg').value;
+    const steps = [{ln:0, arr:[...a], hi:[], ok:[], stmt:`Initial: [${a.join(', ')}]`, msg:`Initial array: [${a.join(', ')}]` }];
+    if(alg==='quick'){
+      setPseudo([
+        'quickSort(A, lo, hi): if lo >= hi return',
+        'pivot = A[hi]; i = lo - 1',
+        'for j = lo to hi - 1:',
+        '    if A[j] <= pivot: i++; swap(A[i], A[j])',
+        'swap(A[i + 1], A[hi])  // pivot placed at i+1',
+        'recurse(lo, p - 1) and recurse(p + 1, hi)'
+      ]);
+      function qs(lo, hi){
+        if(lo>=hi) return;
+        const p=a[hi]; let i=lo-1;
+        steps.push({ln:1, arr:[...a], hi:[hi], ok:[], stmt:`lo=${lo}, hi=${hi}, pivot=${p}`, msg:`Partition [${lo}..${hi}] using pivot = ${p}.`});
+        for(let j=lo;j<hi;j++){
+          steps.push({ln:2, arr:[...a], hi:[j,hi], ok:[], stmt:`Check A[${j}]=${a[j]} <= pivot(${p})?`, msg:`Compare A[${j}] (${a[j]}) with pivot ${p}.`});
+          if(a[j]<=p){ i++; [a[i],a[j]]=[a[j],a[i]];
+            steps.push({ln:3, arr:[...a], hi:[i,j,hi], ok:[], stmt:`Swapped A[${i}] <-> A[${j}]`, msg:`${a[i]} <= ${p}: swapped into left zone at index ${i}.`});
+          }
+        }
+        [a[i+1],a[hi]]=[a[hi],a[i+1]]; const pi=i+1;
+        steps.push({ln:4, arr:[...a], hi:[], ok:[pi], stmt:`Pivot ${p} locked at index ${pi}`, msg:`Placed pivot ${p} at final sorted index ${pi}.`});
+        qs(lo,pi-1); qs(pi+1,hi);
+      }
+      qs(0, a.length-1);
+    } else {
+      setPseudo([
+        'mergeSort(A, l, r): if l >= r return',
+        'mid = (l + r) // 2',
+        'mergeSort(A, l, mid); mergeSort(A, mid + 1, r)',
+        'merge sorted halves L[l..mid] & R[mid+1..r]'
+      ]);
+      function ms(l, r){
+        if(l>=r) return;
+        const m=(l+r)>>1;
+        steps.push({ln:1, arr:[...a], hi:[l,m,r], ok:[], stmt:`Split [${l}..${r}] at mid=${m}`, msg:`Split range [${l}..${r}] into [${l}..${m}] and [${m+1}..${r}].`});
+        ms(l,m); ms(m+1,r);
+        const L=a.slice(l,m+1), R=a.slice(m+1,r+1);
+        let i=0,j=0,k=l;
+        while(i<L.length && j<R.length) a[k++] = L[i]<=R[j]?L[i++]:R[j++];
+        while(i<L.length) a[k++]=L[i++]; while(j<R.length) a[k++]=R[j++];
+        steps.push({ln:3, arr:[...a], hi:Array.from({length:r-l+1},(_,x)=>l+x), ok:[], stmt:`Merged [${L}] + [${R}] -> [${a.slice(l,r+1)}]`, msg:`Merged sorted halves into [${a.slice(l,r+1)}].`});
+      }
+      ms(0, a.length-1);
+    }
+    steps.push({ln:0, arr:[...a], hi:[], ok:a.map((_,i)=>i), stmt:`Sorted: [${a.join(', ')}]`, msg:`Sorted completely! [${a.join(', ')}]`});
+    const maxV = Math.max(1, ...a);
+    makeStepper(steps, st=>{
+      document.getElementById('sortViz').innerHTML = `<div class="bar-wrap">${st.arr.map((v,i)=>{
+        let c='bar'; if(st.ok.includes(i)) c+=' ok'; else if(st.hi.includes(i)) c+=' cur';
+        return `<div class="${c}" style="height:${Math.max(26,Math.round((v/maxV)*140))}px">${v}</div>`;
+      }).join('')}</div>`;
+      document.getElementById('sortMsg').textContent = st.msg;
+    });
+  };
+  window.runSort();
+}
+
+/* ---------- UNIT 1.5 HASHING ---------- */
+function u1_hash(){
+  const M=7;
+  let state={mode:'lin', tbl:Array(M).fill(null).map(()=>({st:'EMPTY',k:null})), chains:Array(M).fill(null).map(()=>[])};
+  const left = `<div class="card">
+    <h2>Hashing, Probing &amp; Tombstones (M = 7) <span class="tag">UNIT 1</span></h2>
+    <div class="ctrl">
+      <select id="hMode" onchange="resetHash(this.value)">
+        <option value="lin">Linear Probing: (k%7 + i) % 7</option>
+        <option value="quad">Quadratic Probing: (k%7 + i²) % 7</option>
+        <option value="dbl">Double Hashing: (k%7 + i*(5 - k%5)) % 7</option>
+        <option value="chain">Separate Chaining (Linked Buckets)</option>
+      </select>
+      <input type="number" id="hKey" value="22">
+      <button class="btn pri" onclick="hOp('ins')">Insert</button>
+      <button class="btn" onclick="hOp('srch')">Search</button>
+      <button class="btn" onclick="hOp('del')">Delete (DEL)</button>
+      <button class="btn" onclick="resetHash(document.getElementById('hMode').value)">Reset</button>
+      ${stepperControls()}
+    </div>
+    <div class="viz-box" id="hViz"></div>
+    <div class="msg" id="hMsg"></div>
+  </div>`;
+  const code = `def search_open_addr(keys, state, M, key):
+    h = key % M
+    for i in range(M):
+        idx = (h + i) % M                    # Linear probing
+        if state[idx] == "EMPTY": return -1  # Safe to stop
+        if state[idx] == "OCC" and keys[idx] == key:
+            return idx
+        # If state[idx] == "DEL" (tombstone), KEEP probing!
+    return -1`;
+  const notes = `
+    <li><b>Load Factor:</b> <code>&alpha; = n / M</code>. Rehash when <code>&alpha; &gt; 0.7</code> (prime <code>M' &ge; 2M</code>).</li>
+    <li><b>Tombstones (DEL):</b> Never set deleted open-addressing slots to EMPTY, or search stops early!</li>`;
+  layout(left, 'Hash Table Lab', 'U1 — Python', [], code, notes);
+
+  const snapTbl = ()=>state.tbl.map(x=>({...x}));
+  const snapCh = ()=>state.chains.map(c=>[...c]);
+  function drawSnap(st){
+    const occ = state.mode==='chain' ? st.chains.reduce((s,c)=>s+c.length,0) : st.tbl.filter(x=>x.st==='OCC').length;
+    const alpha = (occ/M).toFixed(2);
+    if(state.mode==='chain'){
+      document.getElementById('hViz').innerHTML = `<p style="margin:0 0 8px"><b>Load Factor &alpha; = ${occ}/${M} = ${alpha}</b></p>` +
+        st.chains.map((ch,i)=>`<div class="row-flex" style="margin-bottom:5px"><div class="cell ${i===st.hl?'cur':''}" style="min-width:55px">Bkt ${i}</div> &rarr; ${ch.length? ch.map(k=>`<div class="cell ${k===st.k&&i===st.hl?'ok':''}">${k}</div>`).join(' &rarr; ') : '<span style="color:var(--mut)">NULL</span>'}</div>`).join('');
+    } else {
+      document.getElementById('hViz').innerHTML = `<p style="margin:0 0 8px"><b>Load Factor &alpha; = ${occ}/${M} = ${alpha}</b> ${alpha>0.7?'<span style="color:var(--bad)">(&gt; 0.7 Rehash!)</span>':''}</p>
+        <div class="row-flex">${st.tbl.map((s,i)=>{
+          let cls='cell'; if(i===st.hl) cls+=' '+(st.kind||'cur'); else if(s.st==='DEL') cls+=' bad'; else if(s.st==='OCC') cls+=' ok';
+          return `<div class="${cls}" style="min-width:74px"><small>[${i}]</small><br><b>${s.st==='OCC'?s.k:s.st}</b></div>`;
+        }).join('')}</div>`;
+    }
+    const m=document.getElementById('hMsg'); m.className='msg '+(st.kind||''); m.textContent=st.msg;
+  }
+  function probe(k,i){
+    const h1=((k%M)+M)%M;
+    if(state.mode==='lin') return (h1+i)%M;
+    if(state.mode==='quad') return (h1+i*i)%M;
+    return (h1 + i*(5 - (((k%5)+5)%5)))%M;
+  }
+  window.resetHash = (mode)=>{
+    state={mode, tbl:Array(M).fill(null).map(()=>({st:'EMPTY',k:null})), chains:Array(M).fill(null).map(()=>[])};
+    [8,15].forEach(k=>{ if(mode==='chain') state.chains[k%M].push(k); else { for(let i=0;i<M;i++){ const idx=probe(k,i); if(state.tbl[idx].st==='EMPTY'){ state.tbl[idx]={st:'OCC',k}; break; } } } });
+    setPseudo(['h = key % M','for i = 0 to M - 1:','    idx = probe(h, i)','    check state[idx] (EMPTY / DEL / OCC)']);
+    makeStepper([{ln:-1, tbl:snapTbl(), chains:snapCh(), hl:-1, stmt:'Preloaded 8 & 15 (both hash to 1)', msg:'8 and 15 collided at bucket 1! Try Inserting 22, Deleting 15, then Searching 22 step by step.'}], drawSnap);
+  };
+  window.hOp = (op)=>{
+    const k=+document.getElementById('hKey').value;
+    const steps=[];
+    if(state.mode==='chain'){
+      setPseudo(['b = key % M', 'traverse bucket[b] linked list', 'insert / return / unlink node']);
+      const b=((k%M)+M)%M;
+      steps.push({ln:0, chains:snapCh(), hl:b, k, stmt:`b = ${k} % ${M} = ${b}`, msg:`Hash ${k} to bucket ${b}.`});
+      const idx=state.chains[b].indexOf(k);
+      if(op==='ins'){ if(idx===-1) state.chains[b].push(k); steps.push({ln:2, chains:snapCh(), hl:b, k, kind:'ok', stmt:`Added ${k} to bucket[${b}]`, msg:`Inserted ${k} into bucket ${b}.`}); }
+      else if(op==='srch'){ steps.push({ln:1, chains:snapCh(), hl:b, k, kind:idx!==-1?'ok':'bad', stmt:`Scan bucket[${b}]`, msg:idx!==-1?`FOUND ${k} in bucket ${b}!`:`NOT FOUND in bucket ${b}.`}); }
+      else { if(idx!==-1) state.chains[b].splice(idx,1); steps.push({ln:2, chains:snapCh(), hl:b, k, kind:idx!==-1?'warn':'bad', stmt:`Unlink ${k}`, msg:idx!==-1?`Deleted ${k} from bucket ${b}.`:`${k} not found.`}); }
+      return makeStepper(steps, drawSnap);
+    }
+    setPseudo([
+      'for i = 0 to M - 1:',
+      '    idx = probe(key, i)',
+      '    if EMPTY: stop (insert here / not found)',
+      '    if DEL: record tombstone & keep probing',
+      '    if OCC && key matches: found / delete as DEL'
+    ]);
+    let firstDel=-1;
+    for(let i=0;i<M;i++){
+      const idx=probe(k,i), c=state.tbl[idx];
+      steps.push({ln:1, tbl:snapTbl(), hl:idx, kind:'cur', stmt:`i=${i}: probe(${k}, ${i}) -> idx ${idx} (${c.st})`, msg:`Probe #${i+1}: check index ${idx} (state: ${c.st}${c.st==='OCC'?'='+c.k:''}).`});
+      if(c.st==='OCC' && c.k===k){
+        if(op==='ins'){ steps.push({ln:4, tbl:snapTbl(), hl:idx, kind:'warn', stmt:`Duplicate ${k} at [${idx}]`, msg:`${k} already exists at [${idx}].`}); break; }
+        if(op==='srch'){ steps.push({ln:4, tbl:snapTbl(), hl:idx, kind:'ok', stmt:`FOUND ${k} at [${idx}] in ${i+1} probes`, msg:`FOUND ${k} at index ${idx}!`}); break; }
+        state.tbl[idx]={st:'DEL',k:null};
+        steps.push({ln:4, tbl:snapTbl(), hl:idx, kind:'bad', stmt:`state[${idx}] = DELETED (tombstone)`, msg:`Marked [${idx}] as DEL (tombstone) so keys after it stay reachable!`}); break;
+      }
+      if(c.st==='DEL'){ if(firstDel===-1) firstDel=idx; steps.push({ln:3, tbl:snapTbl(), hl:idx, kind:'warn', stmt:`Hit DEL at [${idx}] -> must continue probing!`, msg:`Slot ${idx} is DEL — keep probing!`}); }
+      if(c.st==='EMPTY'){
+        if(op==='ins'){
+          const t = firstDel!==-1 ? firstDel : idx;
+          state.tbl[t]={st:'OCC',k};
+          steps.push({ln:2, tbl:snapTbl(), hl:t, kind:'ok', stmt:`Placed ${k} at [${t}]`, msg:`Inserted ${k} at [${t}]${firstDel!==-1?' (reused tombstone!)':''}.`});
+        } else {
+          steps.push({ln:2, tbl:snapTbl(), hl:idx, kind:'bad', stmt:`Hit EMPTY at [${idx}] -> NOT FOUND`, msg:`Reached EMPTY at [${idx}] -> ${k} NOT FOUND.`});
+        }
+        break;
+      }
+    }
+    makeStepper(steps, drawSnap);
+  };
+  window.resetHash('lin');
+}
+
+/* ---------- UNIT 2.1 LINKED LISTS (C) ---------- */
+function u2_ll(){
+  let list=[10,20,30,40], mode='sll';
+  const left = `<div class="card">
+    <h2>Singly &amp; Doubly Linked List — Step-by-Step Pointers <span class="tag">UNIT 2 — USE C</span></h2>
+    <div class="ctrl">
+      <select id="llMode" onchange="mode=this.value;llOp('view')"><option value="sll">Singly LL</option><option value="dll">Doubly LL</option></select>
+      <input type="number" id="llVal" value="2">
+      <button class="btn pri" onclick="llOp('front')">Ins Front</button>
+      <button class="btn pri" onclick="llOp('end')">Ins End</button>
+      <button class="btn" onclick="llOp('del')">Del Key</button>
+      <button class="btn" onclick="llOp('rev')">Reverse</button>
+      <button class="btn" onclick="llOp('mid')">Middle</button>
+      <button class="btn" onclick="llOp('kth')">Del Kth End (k=val)</button>
+      ${stepperControls()}
+    </div>
+    <div class="viz-box" id="llViz"></div>
+    <div class="msg" id="llMsg"></div>
+  </div>`;
+  const code = `typedef struct Node { int data; struct Node *next; } Node;
+
+Node* reverseList(Node *head) {
+    Node *prev = NULL, *cur = head, *nxt;
+    while (cur) { nxt = cur->next; cur->next = prev; prev = cur; cur = nxt; }
+    return prev;
+}
+
+Node* deleteKthFromEnd(Node *head, int k) {
+    Node dummy = {0, head}, *fast = &dummy, *slow = &dummy;
+    for (int i = 0; i < k && fast->next; i++) fast = fast->next;
+    while (fast->next) { slow = slow->next; fast = fast->next; }
+    Node *t = slow->next;
+    if (t) { slow->next = t->next; free(t); }
+    return dummy.next;
+}`;
+  const notes = `
+    <li><b>Dummy Node Fix:</b> Prevents edge-case crashes when deleting the head (k = length).</li>
+    <li><b>DLL Advantage:</b> Deleting a given pointer is O(1) via <code>target-&gt;prev</code>.</li>`;
+  layout(left, 'Linked Lists (C)', 'U2 — C', [], code, notes);
+
+  function drawLL(st){
+    const arrow = mode==='sll' ? ' &rarr; ' : ' &harr; ';
+    document.getElementById('llViz').innerHTML = `<div class="row-flex">
+      <div class="cell acc">HEAD</div> &rarr; ` +
+      (st.arr.length ? st.arr.map((v,i)=>{
+        let cls='cell', lbl=[];
+        if(i===st.slow) lbl.push('slow'); if(i===st.fast) lbl.push('fast'); if(i===st.cur) lbl.push('cur'); if(i===st.prev) lbl.push('prev');
+        if(i===st.ok) cls+=' ok'; else if(lbl.length) cls+=' cur';
+        return `<div class="${cls}"><b>${v}</b><br><small style="color:var(--warn)">${lbl.join(',')||(mode==='dll'?'prev|next':'next')}</small></div>`;
+      }).join(arrow) + ' &rarr; ' : '') + `<div class="cell">NULL</div></div>`;
+    const m=document.getElementById('llMsg'); m.className='msg '+(st.ok>=0?'ok':''); m.textContent=st.msg;
+  }
+
+  window.llOp = (op)=>{
+    const v = +document.getElementById('llVal').value;
+    const steps=[];
+    if(op==='view'){
+      setPseudo(['head -> node0 -> node1 -> ... -> NULL']);
+      return makeStepper([{ln:0, arr:[...list], stmt:`Mode=${mode.toUpperCase()}, len=${list.length}`, msg:`Viewing ${mode==='sll'?'Singly':'Doubly'} Linked List.`}], drawLL);
+    }
+    if(op==='front'){
+      setPseudo(['n = malloc(Node); n->data = val','n->next = head','return n  // O(1)']);
+      steps.push({ln:0, arr:[...list], stmt:`Allocate node(${v})`, msg:`malloc new node with data=${v}.`});
+      list.unshift(v);
+      steps.push({ln:2, arr:[...list], ok:0, stmt:`head = newNode(${v})`, msg:`Pointed new node to old head & updated head in O(1)!`});
+    } else if(op==='end'){
+      setPseudo(['n = malloc(Node)','cur = head','while cur->next != NULL: cur = cur->next','cur->next = n']);
+      for(let i=0;i<list.length;i++) steps.push({ln:2, arr:[...list], cur:i, stmt:`cur at index ${i} (${list[i]})`, msg:`Walking to tail: cur = ${list[i]}.`});
+      list.push(v);
+      steps.push({ln:3, arr:[...list], ok:list.length-1, stmt:`tail->next = newNode(${v})`, msg:`Attached ${v} at the tail in O(n).`});
+    } else if(op==='del'){
+      setPseudo(['if head->data == key: free(head); return head->next','cur = head; while cur->next && cur->next->data != key: cur = cur->next','t = cur->next; cur->next = t->next; free(t)']);
+      let found=-1;
+      for(let i=0;i<list.length;i++){
+        steps.push({ln:1, arr:[...list], cur:i, stmt:`Check node[${i}] = ${list[i]}`, msg:`Inspecting node ${list[i]}...`});
+        if(list[i]===v){ found=i; break; }
+      }
+      if(found!==-1){ list.splice(found,1); steps.push({ln:2, arr:[...list], stmt:`Unlinked & freed ${v}`, msg:`Deleted ${v} and called free().`}); }
+      else steps.push({ln:1, arr:[...list], stmt:`${v} not found`, msg:`${v} is not in the list.`});
+    } else if(op==='rev'){
+      setPseudo(['prev = NULL; cur = head','while cur != NULL:','    nxt = cur->next; cur->next = prev','    prev = cur; cur = nxt','return prev']);
+      steps.push({ln:0, arr:[...list], cur:0, prev:-1, stmt:`prev=NULL, cur=head`, msg:`Start reversing pointers in-place.`});
+      for(let i=0;i<list.length;i++) steps.push({ln:2, arr:[...list], prev:i-1, cur:i, stmt:`Flip node ${list[i]}->next to prev`, msg:`Reversed pointer of node ${list[i]} to point backward.`});
+      list.reverse();
+      steps.push({ln:4, arr:[...list], ok:0, stmt:`New head = ${list[0]}`, msg:`List reversed in O(n) time, O(1) space!`});
+    } else if(op==='mid'){
+      setPseudo(['slow = head; fast = head','while fast && fast->next:','    slow = slow->next; fast = fast->next->next','return slow']);
+      let s=0, f=0;
+      steps.push({ln:0, arr:[...list], slow:0, fast:0, stmt:`slow=0, fast=0`, msg:`Both pointers start at head.`});
+      while(f<list.length-1){
+        s++; f=Math.min(list.length-1, f+2);
+        steps.push({ln:2, arr:[...list], slow:s, fast:f, stmt:`slow->${s}, fast->${f}`, msg:`slow moves 1 step, fast moves 2 steps.`});
+      }
+      steps.push({ln:3, arr:[...list], slow:s, ok:s, stmt:`Middle = index ${s} (${list[s]})`, msg:`Middle node is ${list[s]}!`});
+    } else if(op==='kth'){
+      const k=v;
+      if(k<1||k>list.length) return makeStepper([{ln:0, arr:[...list], msg:`Enter k between 1 and ${list.length} in input box.`}], drawLL);
+      setPseudo(['dummy->next = head; fast = slow = &dummy','advance fast k steps ahead','while fast->next: slow = slow->next; fast = fast->next','t = slow->next; slow->next = t->next; free(t)']);
+      steps.push({ln:0, arr:[...list], slow:-1, fast:-1, stmt:`k=${k}: slow & fast at dummy`, msg:`Start both at dummy node.`});
+      steps.push({ln:1, arr:[...list], slow:-1, fast:k-1, stmt:`fast advanced ${k} steps -> idx ${k-1}`, msg:`Gap of ${k} nodes established between slow and fast.`});
+      let s=-1, f=k-1;
+      while(f<list.length-1){ s++; f++; steps.push({ln:2, arr:[...list], slow:s, fast:f, stmt:`Move together: slow=${s}, fast=${f}`, msg:`Slide window right until fast hits last node.`}); }
+      const rem = list.splice(s+1, 1)[0];
+      steps.push({ln:3, arr:[...list], stmt:`Freed ${rem} (${k}th from end)`, msg:`Unlinked & freed ${rem} (${k}-th from end)!`});
+    }
+    makeStepper(steps, drawLL);
+  };
+  window.llOp('view');
+}
+
+/* ---------- UNIT 2.2 STACK, BRACKETS & POSTFIX ---------- */
+function u2_stack(){
+  let st=[10,20];
+  const left = `<div class="card">
+    <h2>Stack (LIFO), Balanced Brackets &amp; Postfix Eval <span class="tag">UNIT 2 — USE C</span></h2>
+    <div class="ctrl">
+      <input type="number" id="stVal" value="30">
+      <button class="btn pri" onclick="stOp('push')">Push</button>
+      <button class="btn" onclick="stOp('pop')">Pop</button>
+      <input id="brkIn" value="{[()]}" style="width:95px">
+      <button class="btn pri" onclick="runBrk()">Trace Brackets</button>
+      <button class="btn pri" onclick="runPost()">Trace Postfix (5 3 2 * + 8 4 / -)</button>
+      ${stepperControls()}
+    </div>
+    <div class="viz-box" id="stViz"></div>
+    <div class="msg" id="stMsg"></div>
+  </div>`;
+  const code = `int isBalanced(const char *s) {
+    char st[1000]; int top = -1;
+    for (int i = 0; s[i]; i++) {
+        char c = s[i];
+        if (c=='(' || c=='[' || c=='{') st[++top] = c;
+        else if (c==')' || c==']' || c=='}') {
+            if (top == -1) return 0;
+            char o = st[top--];
+            if ((c==')'&&o!='(')||(c==']'&&o!='[')||(c=='}'&&o!='{')) return 0;
+        }
+    }
+    return top == -1;
+}`;
+  const notes = `<li><b>LIFO:</b> Push/Pop/Peek are all O(1). Underflow when <code>top == -1</code>.</li><li><b>Postfix:</b> Push numbers; on operator, pop <code>b</code> then <code>a</code>, push <code>a op b</code>.</li>`;
+  layout(left, 'Stack Applications (C)', 'U2 — C', [], code, notes);
+
+  function drawSt(s){
+    document.getElementById('stViz').innerHTML = `<p style="margin:0 0 6px"><b>top = ${s.stack.length-1}</b> ${s.tok?`&nbsp;|&nbsp; <b>Input:</b> ${s.tok}`:''}</p>
+      <div class="row-flex">${s.stack.length? s.stack.map((x,i)=>`<div class="cell ${i===s.stack.length-1?'cur':''}">${x}${i===s.stack.length-1?'<br><small>TOP</small>':''}</div>`).join(' ') : '<span style="color:var(--mut)">Stack Empty</span>'}</div>`;
+    const m=document.getElementById('stMsg'); m.className='msg '+(s.kind||''); m.textContent=s.msg;
+  }
+  window.stOp = (op)=>{
+    setPseudo(['push(x): if top == MAX-1 Overflow; else arr[++top] = x','pop(): if top == -1 Underflow; else return arr[top--]']);
+    const v=+document.getElementById('stVal').value;
+    if(op==='push'){ st.push(v); makeStepper([{ln:0, stack:[...st], kind:'ok', stmt:`arr[${st.length-1}] = ${v}`, msg:`Pushed ${v}.`}], drawSt); }
+    else { if(!st.length) makeStepper([{ln:1, stack:[], kind:'bad', stmt:'top == -1 -> Underflow', msg:'Stack Underflow!'}], drawSt);
+           else { const x=st.pop(); makeStepper([{ln:1, stack:[...st], kind:'warn', stmt:`Popped ${x}`, msg:`Popped ${x}.`}], drawSt); } }
+  };
+  window.runBrk = ()=>{
+    const s=document.getElementById('brkIn').value.trim(), tmp=[], steps=[];
+    setPseudo(['for each char c in s:','    if c is opening: push(c)','    else: if empty return False; o = pop(); check match','return isEmpty()']);
+    for(let i=0;i<s.length;i++){
+      const c=s[i];
+      if('([{'.includes(c)){ tmp.push(c); steps.push({ln:1, stack:[...tmp], tok:`'${c}'`, stmt:`Push '${c}' -> [${tmp.join('')}]`, msg:`Opening '${c}' pushed.`}); }
+      else if(')]}'.includes(c)){
+        if(!tmp.length){ steps.push({ln:2, stack:[], tok:`'${c}'`, kind:'bad', stmt:`Stack empty -> mismatch!`, msg:`Closing '${c}' has no match -> NOT BALANCED.`}); return makeStepper(steps, drawSt); }
+        const o=tmp.pop();
+        if((c===')'&&o!=='(')||(c===']'&&o!=='[')||(c==='}'&&o!=='{')){ steps.push({ln:2, stack:[...tmp], tok:`'${c}'`, kind:'bad', stmt:`'${o}' != '${c}'`, msg:`Mismatch '${o}' vs '${c}' -> NOT BALANCED.`}); return makeStepper(steps, drawSt); }
+        steps.push({ln:2, stack:[...tmp], tok:`'${c}'`, kind:'ok', stmt:`Popped '${o}' matches '${c}'`, msg:`'${c}' matched '${o}'!`});
+      }
+    }
+    steps.push({ln:3, stack:[...tmp], kind:tmp.length?'bad':'ok', stmt:`top == ${tmp.length-1}`, msg:tmp.length?'Leftover brackets -> NOT BALANCED!':'Stack empty -> BALANCED!'});
+    makeStepper(steps, drawSt);
+  };
+  window.runPost = ()=>{
+    const toks=['5','3','2','*','+','8','4','/','-'], tmp=[], steps=[];
+    setPseudo(['for each token t:','    if t is number: push(t)','    else: b = pop(); a = pop(); push(a op b)','return pop()']);
+    for(const t of toks){
+      if(!isNaN(+t)){ tmp.push(+t); steps.push({ln:1, stack:[...tmp], tok:t, stmt:`push(${t})`, msg:`Number ${t} pushed.`}); }
+      else { const b=tmp.pop(), a=tmp.pop(), res=t==='*'?a*b:t==='+'?a+b:t==='/'?a/b:a-b; tmp.push(res);
+        steps.push({ln:2, stack:[...tmp], tok:t, kind:'cur', stmt:`${a} ${t} ${b} = ${res}`, msg:`Popped b=${b}, a=${a} -> pushed ${a} ${t} ${b} = ${res}.`}); }
+    }
+    steps.push({ln:3, stack:[...tmp], kind:'ok', stmt:`Result = ${tmp[0]}`, msg:`Final Postfix value = ${tmp[0]}!`});
+    makeStepper(steps, drawSt);
+  };
+  window.runBrk();
+}
+
+/* ---------- UNIT 2.3 CIRCULAR QUEUE & DEQUE ---------- */
+function u2_queue(){
+  const CAP=6;
+  let arr=Array(CAP).fill(null), f=-1, r=-1;
+  const left = `<div class="card">
+    <h2>Circular Array Queue &amp; Deque (CAP = 6) <span class="tag">UNIT 2 — USE C</span></h2>
+    <div class="ctrl">
+      <input type="number" id="qVal" value="12">
+      <button class="btn pri" onclick="cqOp('enqR')">Enq Rear</button>
+      <button class="btn" onclick="cqOp('deqF')">Deq Front</button>
+      <button class="btn" onclick="cqOp('enqF')">Deque InsFront</button>
+      <button class="btn" onclick="cqOp('deqR')">Deque DelRear</button>
+      <button class="btn" onclick="cqOp('rst')">Reset</button>
+      ${stepperControls()}
+    </div>
+    <div class="viz-box" id="cqViz"></div>
+    <div class="msg" id="cqMsg"></div>
+  </div>`;
+  const code = `void enqueueCQ(CQueue *q, int x) {
+    if ((q->rear + 1) % CAP == q->front) return; // Overflow
+    if (q->front == -1) q->front = 0;
+    q->rear = (q->rear + 1) % CAP;
+    q->arr[q->rear] = x;
+}
+int dequeueCQ(CQueue *q) {
+    if (q->front == -1) return -1;               // Underflow
+    int val = q->arr[q->front];
+    if (q->front == q->rear) q->front = q->rear = -1;
+    else q->front = (q->front + 1) % CAP;
+    return val;
+}`;
+  const notes = `<li><b>Count formula:</b> <code>(rear - front + CAP) % CAP + 1</code>.</li><li><b>Deque wrap backward:</b> <code>(idx - 1 + CAP) % CAP</code>.</li>`;
+  layout(left, 'Circular Queue & Deque (C)', 'U2 — C', [], code, notes);
+
+  function drawCQ(st){
+    const cnt = st.f===-1 ? 0 : (st.r - st.f + CAP)%CAP + 1;
+    document.getElementById('cqViz').innerHTML = `<p style="margin:0 0 8px"><b>front=${st.f}</b> | <b>rear=${st.r}</b> | <b>count=${cnt}</b></p>
+      <div class="row-flex">${st.arr.map((v,i)=>{
+        let cls='cell'; if(i===st.hl) cls+=' cur'; else if(i===st.f&&st.f!==-1) cls+=' ok'; else if(i===st.r&&st.r!==-1) cls+=' acc';
+        return `<div class="${cls}" style="min-width:70px"><small>[${i}]</small><br><b>${v===null?'—':v}</b><br><small>${i===st.f?'F ':''}${i===st.r?'R':''}</small></div>`;
+      }).join('')}</div>`;
+    const m=document.getElementById('cqMsg'); m.className='msg '+(st.kind||''); m.textContent=st.msg;
+  }
+  window.cqOp = (op)=>{
+    const v=+document.getElementById('qVal').value;
+    const full=(r+1)%CAP===f, empty=f===-1, steps=[];
+    if(op==='rst'){ arr=Array(CAP).fill(null); f=-1; r=-1; setPseudo(['front = rear = -1']); return makeStepper([{ln:0, arr:[...arr], f, r, hl:-1, msg:'Queue reset.'}], drawCQ); }
+    if(op==='enqR'){
+      setPseudo(['if (rear + 1) % CAP == front: Overflow','if front == -1: front = 0','rear = (rear + 1) % CAP','Q[rear] = val']);
+      if(full) steps.push({ln:0, arr:[...arr], f, r, hl:-1, kind:'bad', msg:'Overflow! (rear+1)%6 == front.'});
+      else {
+        steps.push({ln:0, arr:[...arr], f, r, hl:-1, stmt:`(${r}+1)%6 != ${f} (space OK)`, msg:'Not full -> proceed.'});
+        if(empty){ f=0; steps.push({ln:1, arr:[...arr], f, r, hl:0, stmt:'Queue was empty -> front = 0', msg:'First item -> set front = 0.'}); }
+        r=(r+1)%CAP; steps.push({ln:2, arr:[...arr], f, r, hl:r, stmt:`rear = (${r-1<0?CAP-1:r-1}+1)%6 = ${r}`, msg:`Wrap rear to index ${r}.`});
+        arr[r]=v; steps.push({ln:3, arr:[...arr], f, r, hl:r, kind:'ok', stmt:`Q[${r}] = ${v}`, msg:`Stored ${v} at Q[${r}].`});
+      }
+    } else if(op==='deqF'){
+      setPseudo(['if front == -1: Underflow','val = Q[front]','if front == rear: front = rear = -1','else: front = (front + 1) % CAP']);
+      if(empty) steps.push({ln:0, arr:[...arr], f, r, hl:-1, kind:'bad', msg:'Underflow! front == -1.'});
+      else {
+        const x=arr[f]; arr[f]=null;
+        steps.push({ln:1, arr:[...arr], f, r, hl:f, stmt:`Read val = ${x}`, msg:`Removed ${x} from front index ${f}.`});
+        if(f===r){ f=-1; r=-1; steps.push({ln:2, arr:[...arr], f, r, hl:-1, kind:'warn', stmt:'Last item -> front = rear = -1', msg:'Queue now empty -> reset front & rear to -1.'}); }
+        else { f=(f+1)%CAP; steps.push({ln:3, arr:[...arr], f, r, hl:f, kind:'ok', stmt:`front = ${f}`, msg:`Advanced front modulo 6 -> ${f}.`}); }
+      }
+    } else if(op==='enqF'){
+      setPseudo(['if full: Overflow','if empty: f = r = 0; else f = (f - 1 + CAP) % CAP','Q[f] = val']);
+      if(full) steps.push({ln:0, arr:[...arr], f, r, hl:-1, kind:'bad', msg:'Deque Overflow!'});
+      else { if(empty){f=r=0;} else f=(f-1+CAP)%CAP; arr[f]=v; steps.push({ln:2, arr:[...arr], f, r, hl:f, kind:'ok', stmt:`f=${f}, Q[${f}]=${v}`, msg:`Inserted ${v} at front index ${f}.`}); }
+    } else {
+      setPseudo(['if empty: Underflow','val = Q[r]; if f==r: f=r=-1 else r=(r-1+CAP)%CAP']);
+      if(empty) steps.push({ln:0, arr:[...arr], f, r, hl:-1, kind:'bad', msg:'Deque Underflow!'});
+      else { const x=arr[r]; arr[r]=null; if(f===r) f=r=-1; else r=(r-1+CAP)%CAP; steps.push({ln:1, arr:[...arr], f, r, hl:r, kind:'warn', stmt:`Removed ${x}, r=${r}`, msg:`Deleted ${x} from rear.`}); }
+    }
+    makeStepper(steps, drawCQ);
+  };
+  window.cqOp('rst');
+}
+
+/* ---------- UNIT 2.4 PQ, MULTI-STACK & 2-STACK QUEUE ---------- */
+function u2_pq_multi(){
+  let pq=[{d:101,p:1},{d:105,p:3}], s1=[10,20], s2=[], mArr=Array(8).fill(null), t1=-1, t2=8;
+  const left = `<div class="card">
+    <h2>Priority Queue, Multi-Stack &amp; 2-Stack Queue <span class="tag">UNIT 2 — USE C</span></h2>
+    <div class="ctrl">
+      <input type="number" id="pqD" value="99" style="width:58px"> Prio:<input type="number" id="pqP" value="2" style="width:48px">
+      <button class="btn pri" onclick="opPQ('push')">PQ Push</button> <button class="btn" onclick="opPQ('pop')">PQ Pop</button>
+      <button class="btn pri" onclick="opSQ('enq')">2S Enq</button> <button class="btn" onclick="opSQ('deq')">2S Deq (Step Transfer)</button>
+      <button class="btn" onclick="opMS(1)">Push S1</button> <button class="btn" onclick="opMS(2)">Push S2</button>
+      ${stepperControls()}
+    </div>
+    <div class="viz-box" id="pqmViz"></div>
+    <div class="msg" id="pqmMsg"></div>
+  </div>`;
+  const code = `// Priority Queue (Sorted Linked List)
+PQNode* pqPush(PQNode *head, int data, int prio) {
+    PQNode *n = malloc(sizeof(PQNode)); n->data=data; n->prio=prio;
+    if (!head || prio < head->prio) { n->next = head; return n; }
+    PQNode *cur = head;
+    while (cur->next && cur->next->prio <= prio) cur = cur->next;
+    n->next = cur->next; cur->next = n; return head;
+}
+// Multi-Stack: top1 = -1, top2 = CAP; full when top1 + 1 == top2`;
+  const notes = `<li><b>2-Stack Queue:</b> Moving s1 &rarr; s2 reverses LIFO twice &rarr; FIFO (amortized O(1)).</li><li><b>Multi-Stack:</b> Two stacks share 1 array growing inward.</li>`;
+  layout(left, 'PQ, Multi-Stack & 2-Stack Q', 'U2 — C', [], code, notes);
+
+  function drawPQM(st){
+    document.getElementById('pqmViz').innerHTML = `
+      <p style="margin:0 0 4px"><b>1. Sorted Priority Queue:</b></p>
+      <div class="row-flex" style="margin-bottom:8px">${st.pq.length?st.pq.map((x,i)=>`<div class="cell ${i===st.hlpq?'cur':'ok'}">${x.d}<br><small>p:${x.p}</small></div>`).join(' &rarr; '):'<span style="color:var(--mut)">Empty</span>'}</div>
+      <p style="margin:0 0 4px"><b>2. Queue from 2 Stacks:</b> s1=[${st.s1.join(', ')}] &nbsp;|&nbsp; s2=[${st.s2.join(', ')}]</p>
+      <p style="margin:8px 0 4px"><b>3. Multi-Stack (CAP=8, top1=${st.t1}, top2=${st.t2}):</b></p>
+      <div class="row-flex">${st.mArr.map((v,i)=>`<div class="cell ${i<=st.t1?'acc':i>=st.t2?'cur':''}" style="min-width:46px"><small>[${i}]</small><br><b>${v===null?'—':v}</b></div>`).join('')}</div>`;
+    const m=document.getElementById('pqmMsg'); m.className='msg '+(st.kind||''); m.textContent=st.msg;
+  }
+  const snap = (extra={})=>({pq:pq.map(x=>({...x})), s1:[...s1], s2:[...s2], mArr:[...mArr], t1, t2, hlpq:-1, ...extra});
+  window.opPQ = (op)=>{
+    if(op==='push'){
+      const d=+document.getElementById('pqD').value, p=+document.getElementById('pqP').value, steps=[];
+      setPseudo(['if !head || prio < head->prio: insert at front','cur = head; while cur->next && cur->next->prio <= prio: cur = cur->next','insert newNode after cur']);
+      let idx=0; while(idx<pq.length && pq[idx].p<=p){ steps.push({ln:1, ...snap({hlpq:idx}), stmt:`${pq[idx].p} <= ${p} -> advance cur`, msg:`Node ${pq[idx].d} has prio ${pq[idx].p} <= ${p}, move right.`}); idx++; }
+      pq.splice(idx,0,{d,p});
+      steps.push({ln:2, ...snap({hlpq:idx, kind:'ok'}), stmt:`Inserted (${d}, p=${p}) at pos ${idx}`, msg:`Inserted (${d}, prio=${p}) in sorted order.`});
+      makeStepper(steps, drawPQM);
+    } else {
+      setPseudo(['pop head of sorted PQ -> O(1)']);
+      if(!pq.length) return makeStepper([{ln:0, ...snap({kind:'bad'}), msg:'PQ empty!'}], drawPQM);
+      const x=pq.shift(); makeStepper([{ln:0, ...snap({kind:'warn'}), stmt:`Popped ${x.d}`, msg:`Dequeued highest priority: ${x.d} (prio ${x.p}).`}], drawPQM);
+    }
+  };
+  window.opSQ = (op)=>{
+    if(op==='enq'){
+      const d=+document.getElementById('pqD').value; s1.push(d);
+      setPseudo(['s1.push(x)  // O(1)']);
+      makeStepper([{ln:0, ...snap({kind:'ok'}), stmt:`s1.push(${d})`, msg:`Enqueued ${d} onto s1.`}], drawPQM);
+    } else {
+      const steps=[];
+      setPseudo(['if s2 is empty:','    while s1 not empty: s2.push(s1.pop())','return s2.pop()']);
+      if(!s2.length){
+        if(!s1.length) return makeStepper([{ln:0, ...snap({kind:'bad'}), msg:'Both stacks empty!'}], drawPQM);
+        steps.push({ln:0, ...snap(), stmt:'s2 empty -> transfer s1 to s2', msg:'s2 is empty; transfer items from s1 to s2 to reverse order!'});
+        while(s1.length){ const v=s1.pop(); s2.push(v); steps.push({ln:1, ...snap(), stmt:`s2.push(s1.pop() = ${v})`, msg:`Moved ${v} from s1 to s2.`}); }
+      }
+      const out=s2.pop(); steps.push({ln:2, ...snap({kind:'ok'}), stmt:`Dequeued ${out}`, msg:`Popped front item ${out} from s2!`});
+      makeStepper(steps, drawPQM);
+    }
+  };
+  window.opMS = (w)=>{
+    setPseudo(['if top1 + 1 == top2: Full!','if w==1: A[++top1]=x else: A[--top2]=x']);
+    if(t1+1>=t2) return makeStepper([{ln:0, ...snap({kind:'bad'}), msg:'Multi-Stack Full (top1 + 1 == top2)!'}], drawPQM);
+    const v=Math.floor(Math.random()*90+10); if(w===1) mArr[++t1]=v; else mArr[--t2]=v;
+    makeStepper([{ln:1, ...snap({kind:'ok'}), stmt:`Pushed ${v} to Stack ${w}`, msg:`Pushed ${v} into Stack ${w}.`}], drawPQM);
+  };
+  makeStepper([{ln:-1, ...snap(), msg:'Test PQ Push, 2-Stack Queue Dequeue (step-by-step transfer!), or Multi-Stack!'}], drawPQM);
+}
+
+/* ---------- UNIT 3.1 BST (NODE & ARRAY) + TRAVERSALS ---------- */
+function u3_bst(){
+  let root=null;
+  const cloneT = n => n?{k:n.k,l:cloneT(n.l),r:cloneT(n.r)}:null;
+  const ins = (n,k)=>{ if(!n) return {k,l:null,r:null}; if(k<n.k) n.l=ins(n.l,k); else if(k>n.k) n.r=ins(n.r,k); return n; };
+  const del = (n,k)=>{ if(!n) return null; if(k<n.k) n.l=del(n.l,k); else if(k>n.k) n.r=del(n.r,k); else { if(!n.l) return n.r; if(!n.r) return n.l; let s=n.r; while(s.l) s=s.l; n.k=s.k; n.r=del(n.r,s.k); } return n; };
+  [50,30,70,20,40,60,80].forEach(k=>root=ins(root,k));
+
+  const left = `<div class="card">
+    <h2>BST (Node + Array T[2i+1, 2i+2]) &amp; Traversals <span class="tag">UNIT 3 — PURE PYTHON</span></h2>
+    <div class="ctrl">
+      <input type="number" id="bstVal" value="35">
+      <button class="btn pri" onclick="bstOp('ins')">Step Insert</button>
+      <button class="btn" onclick="bstOp('del')">Step Delete</button>
+      <button class="btn" onclick="bstTrav('in')">Inorder</button>
+      <button class="btn" onclick="bstTrav('pre')">Preorder</button>
+      <button class="btn" onclick="bstTrav('post')">Postorder</button>
+      <button class="btn" onclick="bstTrav('lvl')">Level Order</button>
+      ${stepperControls()}
+    </div>
+    <div class="viz-box" id="bstViz"></div>
+    <div class="msg" id="bstMsg"></div>
+  </div>`;
+  const code = `def delete(root, key):
+    if not root: return None
+    if key < root.key: root.left = delete(root.left, key)
+    elif key > root.key: root.right = delete(root.right, key)
+    else:
+        if not root.left: return root.right
+        if not root.right: return root.left
+        s = root.right
+        while s.left: s = s.left
+        root.key = s.key
+        root.right = delete(root.right, s.key)
+    return root
+# Level Order (No deque): q=[root]; front=0; u=q[front]; front+=1`;
+  const notes = `<li><b>BST Rule:</b> Left &lt; Root &lt; Right &rArr; Inorder is ALWAYS sorted!</li><li><b>Array BST:</b> Left = <code>2i+1</code>, Right = <code>2i+2</code>, Empty = <code>-1</code>.</li>`;
+  layout(left, 'BST & Traversals (Pure Python)', 'U3 — Python', [], code, notes);
+
+  function toArray(n, idx=0, arr=[]){
+    if(!n||idx>14) return arr; while(arr.length<=idx) arr.push(-1);
+    arr[idx]=n.k; toArray(n.l,2*idx+1,arr); toArray(n.r,2*idx+2,arr); return arr;
+  }
+  function drawBST(st){
+    const arr=toArray(st.tree,0,[]);
+    document.getElementById('bstViz').innerHTML = renderTreeSVG(st.tree, st.hl) +
+      (st.out ? `<p style="margin:6px 0"><b>Traversal Output:</b> [${st.out.join(', ')}]</p>` : '') +
+      `<div style="margin-top:6px"><b>Array T[] (left=2i+1, right=2i+2):</b>
+       <div class="row-flex" style="margin-top:4px">${arr.map((v,i)=>`<div class="cell ${v===st.hl&&v!==-1?'cur':''}" style="min-width:38px"><small>[${i}]</small><br>${v}</div>`).join('')}</div></div>`;
+    const m=document.getElementById('bstMsg'); m.className='msg '+(st.kind||''); m.textContent=st.msg;
+  }
+  window.bstOp = (op)=>{
+    const k=+document.getElementById('bstVal').value, steps=[];
+    if(op==='ins'){
+      setPseudo(['if node is None: return Node(key)','if key < node.key: go left','elif key > node.key: go right']);
+      let c=root;
+      while(c){
+        if(k===c.k){ steps.push({ln:0, tree:cloneT(root), hl:c.k, kind:'warn', msg:`Duplicate ${k} ignored.`}); return makeStepper(steps, drawBST); }
+        steps.push({ln:k<c.k?1:2, tree:cloneT(root), hl:c.k, stmt:`Compare ${k} vs ${c.k} -> go ${k<c.k?'LEFT':'RIGHT'}`, msg:`At ${c.k}: ${k} ${k<c.k?'<':'>'} ${c.k}, go ${k<c.k?'left':'right'}.`});
+        c = k<c.k ? c.l : c.r;
+      }
+      root=ins(root,k); steps.push({ln:0, tree:cloneT(root), hl:k, kind:'ok', stmt:`Created Node(${k})`, msg:`Inserted ${k}!`});
+    } else {
+      setPseudo(['walk to key (< left, > right)','if 0 or 1 child: return child','if 2 children: replace with min(right) & delete successor']);
+      let c=root;
+      while(c && c.k!==k){ steps.push({ln:0, tree:cloneT(root), hl:c.k, stmt:`At ${c.k}, seek ${k}`, msg:`Seeking ${k} from ${c.k}...`}); c=k<c.k?c.l:c.r; }
+      root=del(root,k); steps.push({ln:c&&c.l&&c.r?2:1, tree:cloneT(root), hl:null, kind:'ok', stmt:`Deleted ${k}`, msg:c?`Deleted ${k} and updated tree!`:`${k} not in tree.`});
+    }
+    makeStepper(steps, drawBST);
+  };
+  window.bstTrav = (t)=>{
+    const steps=[], out=[];
+    if(t==='in') setPseudo(['inorder(node.left)','visit(node.key)','inorder(node.right)']);
+    else if(t==='pre') setPseudo(['visit(node.key)','preorder(node.left)','preorder(node.right)']);
+    else if(t==='post') setPseudo(['postorder(node.left)','postorder(node.right)','visit(node.key)']);
+    else setPseudo(['q = [root]; front = 0','while front < len(q): u = q[front]; front += 1','    visit(u); enqueue u.left, u.right']);
+    if(t==='lvl'){
+      const q=root?[root]:[]; let f=0;
+      while(f<q.length){ const u=q[f++]; out.push(u.k); if(u.l) q.push(u.l); if(u.r) q.push(u.r);
+        steps.push({ln:2, tree:cloneT(root), hl:u.k, out:[...out], stmt:`Dequeued ${u.k}`, msg:`Visited ${u.k} (level order).`}); }
+    } else {
+      (function go(n){ if(!n) return;
+        if(t==='pre'){ out.push(n.k); steps.push({ln:0, tree:cloneT(root), hl:n.k, out:[...out], stmt:`Visit ${n.k}`, msg:`Preorder visit ${n.k}.`}); }
+        go(n.l);
+        if(t==='in'){ out.push(n.k); steps.push({ln:1, tree:cloneT(root), hl:n.k, out:[...out], stmt:`Visit ${n.k}`, msg:`Inorder visit ${n.k}.`}); }
+        go(n.r);
+        if(t==='post'){ out.push(n.k); steps.push({ln:2, tree:cloneT(root), hl:n.k, out:[...out], stmt:`Visit ${n.k}`, msg:`Postorder visit ${n.k}.`}); }
+      })(root);
+    }
+    makeStepper(steps, drawBST);
+  };
+  window.bstTrav('in');
+}
+
+function renderTreeSVG(root, hlKey=null, showBF=false){
+  if(!root) return '<p style="color:var(--mut)">Tree is empty.</p>';
+  const nodes=[], edges=[];
+  (function pos(n, x, y, dx){
+    if(!n) return; nodes.push({n,x,y});
+    if(n.l){ edges.push([x,y,x-dx,y+52]); pos(n.l,x-dx,y+52,dx/2); }
+    if(n.r){ edges.push([x,y,x+dx,y+52]); pos(n.r,x+dx,y+52,dx/2); }
+  })(root, 260, 26, 115);
+  const maxY = Math.max(...nodes.map(o=>o.y))+28;
+  return `<svg viewBox="0 0 520 ${maxY}" style="max-height:210px">
+    ${edges.map(([x1,y1,x2,y2])=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#64748b" stroke-width="2"/>`).join('')}
+    ${nodes.map(({n,x,y})=>{
+      const fill=n.k===hlKey?'#fbbf24':'#dbeafe';
+      const bfTxt=showBF?`<text x="${x+19}" y="${y-10}" font-size="10" fill="#f87171" font-weight="bold">bf=${(n.l?n.l.h:0)-(n.r?n.r.h:0)}</text>`:'';
+      return `<circle cx="${x}" cy="${y}" r="15" fill="${fill}" stroke="#2563eb" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">${n.k}</text>${bfTxt}`;
+    }).join('')}
+  </svg>`;
+}
+
+/* ---------- UNIT 3.2 AVL ---------- */
+function u3_avl(){
+  let root=null;
+  const h=n=>n?n.h:0, bf=n=>n?h(n.l)-h(n.r):0, upd=n=>{n.h=1+Math.max(h(n.l),h(n.r));};
+  const cloneA=n=>n?{k:n.k,h:n.h,l:cloneA(n.l),r:cloneA(n.r)}:null;
+  const rotR=y=>{const x=y.l,T2=x.r;x.r=y;y.l=T2;upd(y);upd(x);return x;};
+  const rotL=x=>{const y=x.r,T2=y.l;y.l=x;x.r=T2;upd(x);upd(y);return y;};
+  const left = `<div class="card">
+    <h2>AVL Tree (Step-by-Step Rotations: LL, RR, LR, RL) <span class="tag">UNIT 3 — PURE PYTHON</span></h2>
+    <div class="ctrl">
+      <input type="number" id="avlVal" value="25">
+      <button class="btn pri" onclick="avlPreset([10,20,30,40,50,25])">Trace [10,20,30,40,50,25]</button>
+      <button class="btn" onclick="avlAdd()">Add Key</button>
+      <button class="btn" onclick="avlPreset([])">Clear</button>
+      ${stepperControls()}
+    </div>
+    <div class="viz-box" id="avlViz"></div>
+    <div class="msg" id="avlMsg"></div>
+  </div>`;
+  const code = `def rebalance(node):
+    upd(node); b = bf(node)
+    if b > 1:
+        if bf(node.left) < 0: node.left = rot_left(node.left)  # LR
+        return rot_right(node)                                 # LL
+    if b < -1:
+        if bf(node.right) > 0: node.right = rot_right(node.right) # RL
+        return rot_left(node)                                  # RR
+    return node`;
+  const notes = `<li><b>Balance Factor:</b> <code>bf = h(left) - h(right)</code> &isin; {-1, 0, +1}.</li><li><b>4 Cases:</b> LL (Right), RR (Left), LR (Left+Right), RL (Right+Left).</li>`;
+  layout(left, 'AVL Self-Balancing BST', 'U3 — Python', [], code, notes);
+
+  function insCollect(keys){
+    root=null; const steps=[];
+    function ins(n,k){
+      if(!n) return {k,l:null,r:null,h:1};
+      if(k<n.k) n.l=ins(n.l,k); else if(k>n.k) n.r=ins(n.r,k); else return n;
+      upd(n); const b=bf(n);
+      if(b>1&&k<n.l.k){ steps.push({ln:2, tree:cloneA(root), hl:n.k, msg:`Imbalance at ${n.k} (bf=+2, LL) -> Right Rotate(${n.k})`}); const r=rotR(n); return r; }
+      if(b<-1&&k>n.r.k){ steps.push({ln:5, tree:cloneA(root), hl:n.k, msg:`Imbalance at ${n.k} (bf=-2, RR) -> Left Rotate(${n.k})`}); const r=rotL(n); return r; }
+      if(b>1&&k>n.l.k){ steps.push({ln:1, tree:cloneA(root), hl:n.k, msg:`Imbalance at ${n.k} (bf=+2, LR) -> Left(${n.l.k}) + Right(${n.k})`}); n.l=rotL(n.l); return rotR(n); }
+      if(b<-1&&k<n.r.k){ steps.push({ln:4, tree:cloneA(root), hl:n.k, msg:`Imbalance at ${n.k} (bf=-2, RL) -> Right(${n.r.k}) + Left(${n.k})`}); n.r=rotR(n.r); return rotL(n); }
+      return n;
+    }
+    setPseudo(['BST insert(node, key)','if bf > 1 and LR: rot_left(node.left)','if bf > 1: return rot_right(node)  # LL','if bf < -1 and RL: rot_right(node.right)','if bf < -1: return rot_left(node)  # RR']);
+    for(const k of keys){
+      const prevLen=steps.length;
+      root=ins(root,k);
+      steps.push({ln:0, tree:cloneA(root), hl:k, kind:'ok', stmt:`Inserted ${k}${steps.length>prevLen?' + rotated!':''}`, msg:`Tree after inserting ${k}.`});
+    }
+    if(!steps.length) steps.push({ln:0, tree:null, msg:'Empty AVL tree.'});
+    makeStepper(steps, st=>{
+      document.getElementById('avlViz').innerHTML = renderTreeSVG(st.tree, st.hl, true);
+      const m=document.getElementById('avlMsg'); m.className='msg '+(st.kind||''); m.textContent=st.msg;
+    });
+  }
+  window.avlPreset = (arr)=>{ window._avlList=[...arr]; insCollect(arr); };
+  window.avlAdd = ()=>{ const k=+document.getElementById('avlVal').value; window._avlList=(window._avlList||[]).concat(k); insCollect(window._avlList); };
+  window.avlPreset([10,20,30,40,50,25]);
+}
+
+/* ---------- UNIT 3.3 B-TREE ---------- */
+function u3_btree(){
+  const t=2;
+  const left = `<div class="card">
+    <h2>B-Tree (t = 2, Proactive Split) <span class="tag">UNIT 3 — PURE PYTHON</span></h2>
+    <div class="ctrl">
+      <input type="number" id="btVal" value="25">
+      <button class="btn pri" onclick="btRun([10,20,5,6,12,30,7,17])">Trace [10,20,5,6,12,30,7,17]</button>
+      <button class="btn" onclick="btAdd()">Insert Key</button>
+      ${stepperControls()}
+    </div>
+    <div class="viz-box" id="btViz"></div>
+    <div class="msg" id="btMsg"></div>
+  </div>`;
+  const code = `def split_child(self, p, i):
+    t = self.t; y = p.child[i]; z = BNode(t, y.leaf)
+    p.keys.insert(i, y.keys[t - 1])   # Promote median
+    p.child.insert(i + 1, z)
+    z.keys = y.keys[t:]; y.keys = y.keys[:t - 1]
+    if not y.leaf: z.child = y.child[t:]; y.child = y.child[:t]`;
+  const notes = `<li><b>Max keys = 2t - 1 (= 3 for t=2).</b> Order M = 2t.</li><li><b>Proactive Split:</b> Split any full node on the way down so leaves always have room.</li>`;
+  layout(left, 'B-Tree Multi-Way Balance', 'U3 — Python', [], code, notes);
+
+  window.btRun = (keys)=>{
+    window._btKeys=[...keys];
+    let root={leaf:true, keys:[], ch:[]}, steps=[];
+    const cl=n=>({leaf:n.leaf, keys:[...n.keys], ch:n.ch.map(cl)});
+    function split(p,i){
+      const y=p.ch[i], z={leaf:y.leaf, keys:y.keys.slice(t), ch:y.leaf?[]:y.ch.slice(t)}, med=y.keys[t-1];
+      y.keys=y.keys.slice(0,t-1); if(!y.leaf) y.ch=y.ch.slice(0,t);
+      p.keys.splice(i,0,med); p.ch.splice(i+1,0,z);
+      steps.push({ln:1, tree:cl(root), stmt:`Split full node -> promoted ${med}`, msg:`Node full (3 keys)! Promoted median ${med} up.`});
+    }
+    function insNF(u,k){
+      let i=u.keys.length-1;
+      if(u.leaf){ u.keys.push(0); while(i>=0&&k<u.keys[i]){u.keys[i+1]=u.keys[i];i--;} u.keys[i+1]=k;
+        steps.push({ln:3, tree:cl(root), kind:'ok', stmt:`Inserted ${k} into leaf`, msg:`Inserted ${k} into leaf [${u.keys.join(' | ')}].`}); }
+      else { while(i>=0&&k<u.keys[i]) i--; i++;
+        if(u.ch[i].keys.length===2*t-1){ split(u,i); if(k>u.keys[i]) i++; }
+        insNF(u.ch[i],k); }
+    }
+    setPseudo(['if len(root.keys) == 2t - 1: new root & split','split_child: promote median keys[t-1] up','descend to child (split if full)','insert key into sorted leaf']);
+    for(const k of keys){
+      if(root.keys.length===2*t-1){ const s={leaf:false,keys:[],ch:[root]}; root=s; split(s,0); insNF(s,k); }
+      else insNF(root,k);
+    }
+    makeStepper(steps, st=>{
+      let lvls=[], q=[st.tree];
+      while(q.length){ lvls.push(q); let nq=[]; q.forEach(n=>{ if(!n.leaf) nq.push(...n.ch); }); q=nq; }
+      document.getElementById('btViz').innerHTML = lvls.map((row,li)=>`<div style="text-align:center;margin:8px 0"><small style="color:var(--mut)">Level ${li}:</small><div class="row-flex" style="justify-content:center;margin-top:3px">${row.map(n=>`<div class="cell ${n.keys.length===3?'cur':'ok'}">[ ${n.keys.join(' | ')} ]</div>`).join(' ')}</div></div>`).join('');
+      const m=document.getElementById('btMsg'); m.className='msg '+(st.kind||''); m.textContent=st.msg;
+    });
+  };
+  window.btAdd = ()=>{ const k=+document.getElementById('btVal').value; window.btRun((window._btKeys||[]).concat(k)); };
+  window.btRun([10,20,5,6,12,30,7,17]);
+}
+
+/* ---------- UNIT 3.4 HEAP ---------- */
+function u3_heap(){
+  let a=[10,20,15,30,40], isMin=true;
+  const cmp=(x,y)=>isMin?x<y:x>y;
+  const toTree=(arr,i=0)=>i>=arr.length?null:{k:arr[i],l:toTree(arr,2*i+1),r:toTree(arr,2*i+2)};
+  const left = `<div class="card">
+    <h2>Binary Heap (Step-by-Step Sift-Up &amp; Sift-Down) <span class="tag">UNIT 3 — PURE PYTHON</span></h2>
+    <div class="ctrl">
+      <select id="hpType" onchange="setHeap(this.value==='min')"><option value="min">Min-Heap</option><option value="max">Max-Heap</option></select>
+      <input type="number" id="hpVal" value="5">
+      <button class="btn pri" onclick="hpOp('push')">Step Push</button>
+      <button class="btn" onclick="hpOp('pop')">Step Pop</button>
+      ${stepperControls()}
+    </div>
+    <div class="viz-box" id="hpViz"></div>
+    <div class="msg" id="hpMsg"></div>
+  </div>`;
+  const code = `class MinHeap: # Flip '<' to '>' for MaxHeap!
+    def __init__(self): self.a = []
+    def push(self, x):
+        self.a.append(x); i = len(self.a) - 1
+        while i > 0 and self.a[i] < self.a[(i-1)//2]:
+            p = (i-1)//2; self.a[i], self.a[p] = self.a[p], self.a[i]; i = p
+    def pop(self):
+        top, last = self.a[0], self.a.pop()
+        if self.a: self.a[0] = last; self._down(0)
+        return top`;
+  const notes = `<li><b>0-indexed math:</b> Parent = <code>(i-1)//2</code>, Left = <code>2i+1</code>, Right = <code>2i+2</code>.</li><li><b>Push &amp; Pop:</b> Both run in <code>O(log n)</code>.</li>`;
+  layout(left, 'Min & Max Heap', 'U3 — Python', [], code, notes);
+
+  function drawHP(st){
+    document.getElementById('hpViz').innerHTML = renderTreeSVG(toTree(st.arr), st.hl!==undefined?st.arr[st.hl]:null) +
+      `<div class="row-flex" style="margin-top:6px">${st.arr.map((v,i)=>`<div class="cell ${i===st.hl?'cur':''}"><small>[${i}]</small><br><b>${v}</b></div>`).join('')}</div>`;
+    const m=document.getElementById('hpMsg'); m.className='msg '+(st.kind||''); m.textContent=st.msg;
+  }
+  window.setHeap = (m)=>{ isMin=m; const vals=[...a]; a=[]; vals.forEach(v=>{ a.push(v); let i=a.length-1; while(i>0){ let p=(i-1)>>1; if(cmp(a[i],a[p])){[a[i],a[p]]=[a[p],a[i]];i=p;}else break; } });
+    setPseudo(['Heap rebuilt!']); makeStepper([{ln:0, arr:[...a], msg:`Rebuilt as ${isMin?'Min-Heap':'Max-Heap'}.`}], drawHP); };
+  window.hpOp = (op)=>{
+    const steps=[];
+    if(op==='push'){
+      const v=+document.getElementById('hpVal').value;
+      setPseudo(['a.append(x); i = len(a) - 1','while i > 0 and cmp(a[i], a[(i-1)//2]):','    swap(a[i], a[parent]); i = parent']);
+      a.push(v); let i=a.length-1;
+      steps.push({ln:0, arr:[...a], hl:i, stmt:`Appended ${v} at index ${i}`, msg:`Appended ${v} at end (index ${i}).`});
+      while(i>0){
+        const p=(i-1)>>1;
+        if(cmp(a[i],a[p])){ [a[i],a[p]]=[a[p],a[i]]; i=p; steps.push({ln:2, arr:[...a], hl:i, stmt:`Swapped with parent -> index ${i}`, msg:`Sift-up: swapped with parent to index ${i}.`}); }
+        else break;
+      }
+      steps.push({ln:1, arr:[...a], hl:i, kind:'ok', stmt:`Heap property restored`, msg:`Push complete!`});
+    } else {
+      if(!a.length) return makeStepper([{ln:0, arr:[], kind:'bad', msg:'Heap empty!'}], drawHP);
+      setPseudo(['top = a[0]; a[0] = a.pop()','while True (sift-down):','    pick best among i, 2i+1, 2i+2; swap if needed']);
+      const top=a[0], last=a.pop();
+      if(a.length){
+        a[0]=last; let i=0, n=a.length;
+        steps.push({ln:0, arr:[...a], hl:0, stmt:`Popped ${top}, moved ${last} to root`, msg:`Removed root ${top}, placed ${last} at index 0.`});
+        while(true){
+          let b=i, L=2*i+1, R=2*i+2;
+          if(L<n&&cmp(a[L],a[b])) b=L; if(R<n&&cmp(a[R],a[b])) b=R;
+          if(b!==i){ [a[i],a[b]]=[a[b],a[i]]; i=b; steps.push({ln:2, arr:[...a], hl:i, stmt:`Sift-down -> index ${i}`, msg:`Swapped down to index ${i}.`}); }
+          else break;
+        }
+      }
+      steps.push({ln:1, arr:[...a], hl:0, kind:'ok', stmt:`Done popping ${top}`, msg:`Popped ${top}; heap property restored!`});
+    }
+    makeStepper(steps, drawHP);
+  };
+  window.setHeap(true);
+}
+
+/* ---------- UNIT 3.5 GRAPH BFS, DFS & KAHN'S ---------- */
+function u3_graph(){
+  const pos=[[90,45],[230,45],[90,145],[230,145],[370,95]];
+  const DAG=[[0,1],[0,2],[1,3],[2,3],[3,4]], CYC=[[0,1],[1,3],[3,2],[2,0],[3,4]];
+  const left = `<div class="card">
+    <h2>Graph Traversals (BFS / DFS) &amp; Kahn's Topological Sort <span class="tag">UNIT 3 — PURE PYTHON</span></h2>
+    <div class="ctrl">
+      <select id="gAlg" onchange="runG()">
+        <option value="bfs">BFS (Manual Queue front=0)</option>
+        <option value="dfs">DFS (Recursive)</option>
+        <option value="kahn">Kahn's Topological Sort (DAG)</option>
+        <option value="cyc">Kahn's Cycle Detection Demo</option>
+      </select>
+      ${stepperControls('<button class="btn pri" onclick="runG()">Run</button>')}
+    </div>
+    <div class="viz-box" id="gViz"></div>
+    <div class="msg" id="gMsg"></div>
+  </div>`;
+  const code = `def bfs(adj, start): # Zero imports!
+    vis = {start}; q = [start]; front = 0; order = []
+    while front < len(q):
+        u = q[front]; front += 1; order.append(u)
+        for v in adj[u]:
+            if v not in vis: vis.add(v); q.append(v)
+    return order
+
+def topo_kahn(V, adj):
+    indeg = [0]*V
+    for u in range(V):
+        for v in adj[u]: indeg[v] += 1
+    q = [i for i in range(V) if indeg[i] == 0]; front = 0; order = []
+    while front < len(q):
+        u = q[front]; front += 1; order.append(u)
+        for v in adj[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0: q.append(v)
+    return (len(order) == V), order`;
+  const notes = `<li><b>BFS:</b> Marks <code>visited</code> before pushing; finds unweighted shortest path.</li><li><b>Kahn's:</b> If <code>len(order) &lt; V</code> &rArr; Cycle exists!</li>`;
+  layout(left, 'BFS, DFS & Topo Sort', 'U3 — Python', [], code, notes);
+
+  window.runG = ()=>{
+    const alg=document.getElementById('gAlg').value, edges=alg==='cyc'?CYC:DAG, V=5, adj=Array.from({length:V},()=>[]);
+    edges.forEach(([u,v])=>adj[u].push(v));
+    const steps=[];
+    if(alg==='bfs'){
+      setPseudo(['vis={start}; q=[start]; front=0','while front < len(q): u=q[front]; front+=1','    for v in adj[u]: if v not in vis: vis.add(v); q.append(v)']);
+      const vis=new Set([0]), q=[0], ord=[]; let f=0;
+      steps.push({ln:0, vis:[...vis], cur:0, ord:[], ds:`Queue: [${q}]`, stmt:'q=[0], vis={0}', msg:'Start BFS at 0 (mark visited BEFORE pushing!).'});
+      while(f<q.length){
+        const u=q[f++]; ord.push(u);
+        for(const v of adj[u]) if(!vis.has(v)){ vis.add(v); q.push(v); }
+        steps.push({ln:2, vis:[...vis], cur:u, ord:[...ord], ds:`Queue: [${q.slice(f)}]`, stmt:`Popped ${u}, Order=${ord}`, msg:`Popped ${u} & enqueued unvisited neighbors.`});
+      }
+    } else if(alg==='dfs'){
+      setPseudo(['dfs(u): vis.add(u); order.append(u)','    for v in adj[u]: if v not in vis: dfs(v)']);
+      const vis=new Set(), ord=[];
+      (function dfs(u){ vis.add(u); ord.push(u); steps.push({ln:0, vis:[...vis], cur:u, ord:[...ord], ds:'Call Stack', stmt:`Visit ${u}`, msg:`Visit ${u} -> go deep.`});
+        for(const v of adj[u]) if(!vis.has(v)) dfs(v); })(0);
+    } else {
+      setPseudo(['compute indeg[v] for all v','q = [v where indeg[v] == 0]','while q: pop u; for v in adj[u]: indeg[v]-=1; if 0: push v','if len(order) < V: CYCLE DETECTED']);
+      const indeg=Array(V).fill(0); edges.forEach(([u,v])=>indeg[v]++);
+      const q=[]; for(let i=0;i<V;i++) if(indeg[i]===0) q.push(i);
+      let f=0, ord=[];
+      steps.push({ln:1, vis:[], cur:-1, ord:[], indeg:[...indeg], ds:`Queue: [${q}]`, stmt:`indeg=[${indeg}]`, msg:`Enqueued nodes with in-degree 0: [${q}].`});
+      while(f<q.length){
+        const u=q[f++]; ord.push(u);
+        for(const v of adj[u]){ indeg[v]--; if(indeg[v]===0) q.push(v); }
+        steps.push({ln:2, vis:[...ord], cur:u, ord:[...ord], indeg:[...indeg], ds:`Queue: [${q.slice(f)}]`, stmt:`Popped ${u}, indeg=[${indeg}]`, msg:`Processed ${u}, updated neighbor in-degrees.`});
+      }
+      if(ord.length<V) steps.push({ln:3, vis:[...ord], cur:-1, ord:[...ord], indeg:[...indeg], bad:true, ds:'Queue empty', stmt:`${ord.length} < ${V} -> CYCLE!`, msg:`CYCLE DETECTED! Only ${ord.length}/${V} nodes processed.`});
+      else steps.push({ln:3, vis:[...ord], cur:-1, ord:[...ord], indeg:[...indeg], ok:true, ds:'Done', stmt:`Order: ${ord.join('->')}`, msg:`Valid Topological Order: [${ord.join(' -> ')}]`});
+    }
+    makeStepper(steps, st=>{
+      document.getElementById('gViz').innerHTML = `<svg viewBox="0 0 460 185" style="max-height:185px">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="21" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker></defs>
+        ${edges.map(([u,v])=>`<line x1="${pos[u][0]}" y1="${pos[u][1]}" x2="${pos[v][0]}" y2="${pos[v][1]}" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>`).join('')}
+        ${pos.map(([x,y],i)=>{
+          const fill=i===st.cur?'#fbbf24':st.vis.includes(i)?'#dcfce7':'#e2e8f0';
+          return `<circle cx="${x}" cy="${y}" r="18" fill="${fill}" stroke="#2563eb" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-weight="bold" fill="#0f172a">${i}${st.indeg?`(${st.indeg[i]})`:''}</text>`;
+        }).join('')}
+      </svg><p style="margin:6px 0 0"><b>${st.ds}</b> | <b>Order:</b> [${st.ord.join(', ')}]</p>`;
+      const m=document.getElementById('gMsg'); m.className='msg '+(st.bad?'bad':st.ok?'ok':''); m.textContent=st.msg;
+    });
+  };
+  window.runG();
+}
+
+/* ---------- UNIT 4.1 DIJKSTRA, PRIM, KRUSKAL ---------- */
+function u4_graph(){
+  const pos=[[60,95],[175,35],[175,155],[315,35],[315,155],[425,95]];
+  const EDGES=[[0,1,4],[0,2,2],[1,2,1],[1,3,5],[2,3,8],[2,4,10],[3,4,2],[3,5,6],[4,5,3]];
+  const left = `<div class="card">
+    <h2>Dijkstra vs Prim &amp; Kruskal <span class="tag">UNIT 4 — PURE PYTHON</span></h2>
+    <div class="ctrl">
+      <select id="u4Alg" onchange="runU4()">
+        <option value="dijk">Dijkstra's Algorithm (Shortest Path from 0)</option>
+        <option value="prim">Prim's Algorithm (MST from 0)</option>
+        <option value="krus">Kruskal's Algorithm (Sort Edges + DSU)</option>
+      </select>
+      ${stepperControls('<button class="btn pri" onclick="runU4()">Run</button>')}
+    </div>
+    <div class="viz-box" id="u4Viz"></div>
+    <div class="msg" id="u4Msg"></div>
+  </div>`;
+  const code = `# Simple O(V^2) Dijkstra (fastest to write in 1-hr exam!)
+def dijkstra(V, adj, src):
+    INF = float('inf'); dist=[INF]*V; parent=[-1]*V; vis=[False]*V; dist[src]=0
+    for _ in range(V):
+        u, best = -1, INF
+        for v in range(V):
+            if not vis[v] and dist[v] < best: best, u = dist[v], v
+        if u == -1: break
+        vis[u] = True
+        for v, w in adj[u]:
+            if not vis[v] and dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w; parent[v] = u
+    return dist, parent
+# Prim's: change ONLY (dist[u] + w < dist[v]) -> (w < key[v])!`;
+  const notes = `<li><b>Dijkstra:</b> Non-negative weights only (<code>dist[u]+w &lt; dist[v]</code>).</li><li><b>Prim's vs Kruskal's:</b> Prim (dense), Kruskal + Union-Find (sparse).</li>`;
+  layout(left, 'Greedy Graph Algorithms', 'U4 — Python', [], code, notes);
+
+  window.runU4 = ()=>{
+    const alg=document.getElementById('u4Alg').value, V=6, adj=Array.from({length:V},()=>[]);
+    EDGES.forEach(([u,v,w])=>{ adj[u].push([v,w]); adj[v].push([u,w]); });
+    const steps=[];
+    if(alg==='dijk'||alg==='prim'){
+      const isD=alg==='dijk';
+      setPseudo([
+        isD?'dist=[INF]*V; dist[0]=0':'key=[INF]*V; key[0]=0',
+        isD?'pick unvisited u with min dist[u]':'pick unvisited u with min key[u]',
+        'vis[u] = True',
+        isD?'for (v,w): if dist[u]+w < dist[v]: dist[v]=dist[u]+w':'for (v,w): if !vis[v] and w < key[v]: key[v]=w'
+      ]);
+      const val=Array(V).fill(Infinity), par=Array(V).fill(-1), vis=Array(V).fill(false); val[0]=0;
+      steps.push({ln:0, val:[...val], vis:[...vis], par:[...par], cur:-1, stmt:`${isD?'dist':'key'}[0]=0`, msg:'Initialize source 0 to 0, others to INF.'});
+      for(let it=0;it<V;it++){
+        let u=-1, best=Infinity;
+        for(let v=0;v<V;v++) if(!vis[v]&&val[v]<best){best=val[v];u=v;}
+        if(u===-1) break;
+        vis[u]=true;
+        steps.push({ln:2, val:[...val], vis:[...vis], par:[...par], cur:u, stmt:`Finalized u=${u} (${val[u]})`, msg:`Picked smallest unvisited u=${u} (value=${val[u]}).`});
+        for(const [v,w] of adj[u]){
+          const cand=isD?val[u]+w:w;
+          if(!vis[v]&&cand<val[v]){ val[v]=cand; par[v]=u;
+            steps.push({ln:3, val:[...val], vis:[...vis], par:[...par], cur:u, stmt:`Updated ${v} -> ${cand}`, msg:`Relaxed (${u},${v}) w=${w}: ${v} becomes ${cand}.`}); }
+        }
+      }
+      steps.push({ln:0, val:[...val], vis:[...vis], par:[...par], cur:-1, ok:true, stmt:'Algorithm Complete', msg:isD?`Final shortest distances: [${val.join(', ')}]`:`Total MST Cost = ${val.reduce((a,b)=>a+b,0)}`});
+    } else {
+      setPseudo(['sort edges by weight ascending','for (u, v, w) in sorted_edges:','    if find(u) != find(v): union(u,v); add edge','    else: skip (would form cycle)']);
+      const sorted=[...EDGES].sort((a,b)=>a[2]-b[2]), p=Array.from({length:V},(_,i)=>i);
+      const find=x=>p[x]===x?x:(p[x]=find(p[x])); let mst=[], cost=0;
+      steps.push({ln:0, mst:[], curE:null, stmt:`Sorted ${sorted.length} edges`, msg:'Sorted all edges by weight.'});
+      for(const e of sorted){
+        const [u,v,w]=e, ru=find(u), rv=find(v);
+        if(ru!==rv){ p[rv]=ru; mst.push(e); cost+=w; steps.push({ln:2, mst:[...mst], curE:e, stmt:`ADD (${u}-${v}, w=${w}) cost=${cost}`, msg:`(${u}-${v}, w=${w}) connects 2 components -> ADD!`}); }
+        else steps.push({ln:3, mst:[...mst], curE:e, skip:true, stmt:`SKIP (${u}-${v}, w=${w}) -> cycle`, msg:`(${u}-${v}, w=${w}) forms a cycle -> SKIP.`});
+      }
+      steps.push({ln:1, mst:[...mst], curE:null, ok:true, stmt:`MST Cost = ${cost}`, msg:`Kruskal Complete! Total MST Cost = ${cost}.`});
+    }
+    makeStepper(steps, st=>{
+      const treeEdges = st.mst ? st.mst.map(([u,v])=>`${Math.min(u,v)}-${Math.max(u,v)}`) : st.par.map((p,v)=>p!==-1?`${Math.min(p,v)}-${Math.max(p,v)}`:'');
+      document.getElementById('u4Viz').innerHTML = `<svg viewBox="0 0 490 185" style="max-height:185px">
+        ${EDGES.map(([u,v,w])=>{
+          const k=`${Math.min(u,v)}-${Math.max(u,v)}`, inT=treeEdges.includes(k), isCur=st.curE&&st.curE[0]===u&&st.curE[1]===v;
+          const col=isCur?(st.skip?'#dc2626':'#d97706'):inT?'#16a34a':'#94a3b8', mx=(pos[u][0]+pos[v][0])/2, my=(pos[u][1]+pos[v][1])/2;
+          return `<line x1="${pos[u][0]}" y1="${pos[u][1]}" x2="${pos[v][0]}" y2="${pos[v][1]}" stroke="${col}" stroke-width="${inT||isCur?3.5:1.8}"/>
+                  <rect x="${mx-9}" y="${my-9}" width="18" height="16" rx="4" fill="#fff" stroke="${col}"/><text x="${mx}" y="${my+3}" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">${w}</text>`;
+        }).join('')}
+        ${pos.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="16" fill="${i===st.cur?'#fbbf24':(st.vis&&st.vis[i])?'#dcfce7':'#e2e8f0'}" stroke="#2563eb" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-weight="bold" fill="#0f172a">${i}</text>`).join('')}
+      </svg>` + (st.val?`<table><tr><th>Node</th>${st.val.map((_,i)=>`<th>${i}</th>`).join('')}</tr><tr><td>${alg==='dijk'?'dist':'key'}</td>${st.val.map((x,i)=>`<td class="${i===st.cur?'hl':st.vis[i]?'ok':''}">${x===Infinity?'&infin;':x}</td>`).join('')}</tr></table>`:'');
+      const m=document.getElementById('u4Msg'); m.className='msg '+(st.ok?'ok':st.skip?'bad':''); m.textContent=st.msg;
+    });
+  };
+  window.runU4();
+}
+
+/* ---------- UNIT 4.2 KNAPSACK ---------- */
+function u4_knap(){
+  const left = `<div class="card">
+    <h2>0/1 Knapsack (DP Table) vs Fractional Knapsack <span class="tag">UNIT 4 — PURE PYTHON</span></h2>
+    <div class="ctrl">
+      <label>W:</label><input type="number" id="knW" value="7">
+      <label>Wt:</label><input id="knWt" value="1, 3, 4, 5" style="width:105px">
+      <label>Val:</label><input id="knVl" value="1, 4, 5, 7" style="width:105px">
+      ${stepperControls('<button class="btn pri" onclick="runKnap()">Fill DP Table</button>')}
+    </div>
+    <div class="viz-box" id="knViz"></div>
+    <div class="msg" id="knMsg"></div>
+  </div>`;
+  const code = `def knapsack_01(W, wt, val):
+    n = len(wt)
+    dp = [[0]*(W + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        w, v = wt[i - 1], val[i - 1]
+        for c in range(1, W + 1):
+            dp[i][c] = dp[i-1][c] if w > c else max(dp[i-1][c], v + dp[i-1][c-w])
+    return dp[n][W]
+# 1-D Space Optimized: loop c from W DOWN TO w!`;
+  const notes = `<li><b>0/1 (DP):</b> Whole items only; Greedy fails. 1D loop MUST run backwards.</li><li><b>Fractional (Greedy):</b> Sort by <code>v/w</code> descending.</li>`;
+  layout(left, 'Knapsack: DP vs Greedy', 'U4 — Python', [], code, notes);
+
+  window.runKnap = ()=>{
+    const W=Math.min(12,Math.max(1,+document.getElementById('knW').value));
+    const wt=document.getElementById('knWt').value.split(',').map(x=>+x.trim()).filter(x=>x>0);
+    const val=document.getElementById('knVl').value.split(',').map(x=>+x.trim()).filter(x=>!isNaN(x));
+    const n=Math.min(wt.length,val.length), dp=Array.from({length:n+1},()=>Array(W+1).fill(0));
+    setPseudo(['init dp[0..n][0..W] = 0','for i = 1 to n, for c = 1 to W:','    if wt[i-1] > c: dp[i][c] = dp[i-1][c]','    else: dp[i][c] = max(dp[i-1][c], val[i-1] + dp[i-1][c-wt[i-1]])','return dp[n][W]']);
+    const steps=[{ln:0, dp:dp.map(r=>[...r]), ci:-1, cc:-1, stmt:'Row 0 & Col 0 = 0', msg:'Base cases initialized to 0.'}];
+    for(let i=1;i<=n;i++){
+      const wi=wt[i-1], vi=val[i-1];
+      for(let c=1;c<=W;c++){
+        if(wi>c){ dp[i][c]=dp[i-1][c]; steps.push({ln:2, dp:dp.map(r=>[...r]), ci:i, cc:c, stmt:`w(${wi})>${c} -> copy above (${dp[i][c]})`, msg:`Item ${i-1} too heavy for cap ${c}: copy ${dp[i][c]}.`}); }
+        else { const exc=dp[i-1][c], inc=vi+dp[i-1][c-wi]; dp[i][c]=Math.max(exc,inc);
+          steps.push({ln:3, dp:dp.map(r=>[...r]), ci:i, cc:c, stmt:`max(${exc}, ${vi}+dp[${i-1}][${c-wi}]=${inc})=${dp[i][c]}`, msg:`cap=${c}: max(excl=${exc}, incl=${inc}) = ${dp[i][c]}.`}); }
+      }
+    }
+    const items=Array.from({length:n},(_,i)=>({w:wt[i],v:val[i]})).sort((a,b)=>b.v/b.w-a.v/a.w);
+    let rem=W, frac=0; for(const it of items){ const take=Math.min(rem,it.w); frac+=take*(it.v/it.w); rem-=take; }
+    steps.push({ln:4, dp:dp.map(r=>[...r]), ci:n, cc:W, ok:true, stmt:`0/1 DP=${dp[n][W]} vs Greedy=${frac.toFixed(2)}`, msg:`Done! 0/1 DP Max = ${dp[n][W]} | Greedy Fractional = ${frac.toFixed(2)}.`});
+    makeStepper(steps, st=>{
+      let html=`<table><tr><th>i \\ c</th>${Array.from({length:W+1},(_,c)=>`<th>${c}</th>`).join('')}</tr>`;
+      for(let i=0;i<=n;i++) html+=`<tr><th>${i===0?'0':`#${i-1}(${wt[i-1]},${val[i-1]})`}</th>${st.dp[i].map((v,c)=>`<td class="${i===st.ci&&c===st.cc?(st.ok?'ok':'hl'):''}">${v}</td>`).join('')}</tr>`;
+      document.getElementById('knViz').innerHTML=html+'</table>';
+      const m=document.getElementById('knMsg'); m.className='msg '+(st.ok?'ok':''); m.textContent=st.msg;
+    });
+  };
+  window.runKnap();
+}
+
+/* ---------- UNIT 4.3 BELLMAN-FORD & FLOYD-WARSHALL ---------- */
+function u4_dp_sp(){
+  const left = `<div class="card">
+    <h2>Bellman-Ford &amp; Floyd-Warshall <span class="tag">UNIT 4 — PURE PYTHON</span></h2>
+    <div class="ctrl">
+      <select id="dpSpAlg" onchange="runDPSP()">
+        <option value="bf">Bellman-Ford (Negative Edge OK)</option>
+        <option value="bfneg">Bellman-Ford (Negative Cycle Trap!)</option>
+        <option value="fw">Floyd-Warshall (All-Pairs Matrix)</option>
+      </select>
+      ${stepperControls('<button class="btn pri" onclick="runDPSP()">Run</button>')}
+    </div>
+    <div class="viz-box" id="dpSpViz"></div>
+    <div class="msg" id="dpSpMsg"></div>
+  </div>`;
+  const code = `def bellman_ford(V, edges, src):
+    INF = float('inf'); dist = [INF]*V; dist[src] = 0
+    for _ in range(V - 1):
+        for u, v, w in edges:
+            if dist[u] != INF and dist[u] + w < dist[v]: dist[v] = dist[u] + w
+    for u, v, w in edges:
+        if dist[u] != INF and dist[u] + w < dist[v]: return False, []
+    return True, dist
+
+def floyd_warshall(V, dist):
+    for k in range(V):              # k MUST be outer loop!
+        for i in range(V):
+            for j in range(V):
+                dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])`;
+  const notes = `<li><b>Bellman-Ford:</b> O(VE); V-th pass detects negative cycles.</li><li><b>Floyd-Warshall:</b> O(V³); <code>dist[i][i] &lt; 0</code> detects negative cycle.</li>`;
+  layout(left, 'DP Shortest Paths', 'U4 — Python', [], code, notes);
+
+  window.runDPSP = ()=>{
+    const mode=document.getElementById('dpSpAlg').value, V=4, steps=[];
+    if(mode==='fw'){
+      setPseudo(['for k = 0 to V-1 (intermediate):','    for i = 0 to V-1, j = 0 to V-1:','        dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])']);
+      const INF=Infinity; let d=[[0,3,INF,7],[8,0,2,INF],[5,INF,0,1],[2,INF,INF,0]];
+      steps.push({ln:0, mat:d.map(r=>[...r]), k:-1, stmt:'Initial matrix', msg:'Initial direct-edge distances.'});
+      for(let k=0;k<V;k++){ for(let i=0;i<V;i++) for(let j=0;j<V;j++) if(d[i][k]+d[k][j]<d[i][j]) d[i][j]=d[i][k]+d[k][j];
+        steps.push({ln:2, mat:d.map(r=>[...r]), k, stmt:`Allowing intermediate node k=${k}`, msg:`Updated all pairs routing via vertex ${k}.`}); }
+      makeStepper(steps, st=>{
+        document.getElementById('dpSpViz').innerHTML = `<table><tr><th>i\\j</th>${[0,1,2,3].map(j=>`<th>${j}</th>`).join('')}</tr>` +
+          st.mat.map((row,i)=>`<tr><th>${i}</th>${row.map((v,j)=>`<td class="${i===st.k||j===st.k?'hl':''}">${v===Infinity?'&infin;':v}</td>`).join('')}</tr>`).join('')+'</table>';
+        document.getElementById('dpSpMsg').textContent=st.msg;
+      });
+    } else {
+      setPseudo(['dist=[INF]*V; dist[0]=0','for pass = 1 to V-1: relax every edge (u,v,w)','V-th pass: if any edge relaxes -> NEGATIVE CYCLE!']);
+      const edges=mode==='bf'?[[0,1,4],[0,2,5],[1,2,-3],[2,3,2]]:[[0,1,2],[1,2,3],[2,1,-6],[2,3,1]];
+      const dist=[0,Infinity,Infinity,Infinity];
+      steps.push({ln:0, dist:[...dist], stmt:`Edges: ${edges.map(e=>`${e[0]}->${e[1]}(${e[2]})`).join(', ')}`, msg:'Initialized source 0 to 0.'});
+      for(let p=1;p<=V-1;p++){
+        for(const [u,v,w] of edges) if(dist[u]!==Infinity&&dist[u]+w<dist[v]) dist[v]=dist[u]+w;
+        steps.push({ln:1, dist:[...dist], stmt:`Pass ${p}/${V-1}: [${dist.map(x=>x===Infinity?'INF':x)}]`, msg:`After Pass ${p}, relaxed all edges.`});
+      }
+      let neg=false; for(const [u,v,w] of edges) if(dist[u]!==Infinity&&dist[u]+w<dist[v]) neg=true;
+      steps.push({ln:2, dist:[...dist], bad:neg, ok:!neg, stmt:neg?'V-th pass improved -> NEG CYCLE!':'V-th pass stable -> Valid!', msg:neg?'NEGATIVE CYCLE DETECTED on V-th pass!':'No changes on V-th pass -> Shortest paths valid!'});
+      makeStepper(steps, st=>{
+        document.getElementById('dpSpViz').innerHTML = `<div class="row-flex">${st.dist.map((x,i)=>`<div class="cell ${st.bad?'bad':st.ok?'ok':''}"><b>Node ${i}</b><br>${x===Infinity?'&infin;':x}</div>`).join('')}</div>`;
+        const m=document.getElementById('dpSpMsg'); m.className='msg '+(st.bad?'bad':st.ok?'ok':''); m.textContent=st.msg;
+      });
+    }
+  };
+  window.runDPSP();
+}
+
+/* ---------- UNIT 5.1 COMPLEXITY CLASSES + VERIFIER ---------- */
+function u5_classes(){
+  const info={
+    P:{t:'Class P', d:'Solvable in polynomial time O(n^k).', ex:'Sorting, Dijkstra, Prim, BFS/DFS'},
+    NP:{t:'Class NP', d:'Verifiable in polynomial time (P subseteq NP).', ex:'Hamiltonian Cycle, TSP-Decision, Vertex Cover'},
+    NPC:{t:'NP-Complete', d:'Both in NP AND NP-Hard. Hardest problems in NP.', ex:'HC, TSP-Decision, SAT, Vertex Cover'},
+    NPH:{t:'NP-Hard', d:'At least as hard as every NP problem (need not be in NP).', ex:'TSP-Optimization, Halting Problem'}
+  };
+  const left = `<div class="card">
+    <h2>P, NP, NPC &amp; NP-Hard + Step-by-Step O(V) HC Verifier <span class="tag">UNIT 5 THEORY</span></h2>
+    <div class="ctrl">
+      <button class="btn" onclick="showC('P')">P</button>
+      <button class="btn" onclick="showC('NP')">NP</button>
+      <button class="btn" onclick="showC('NPC')">NP-Complete</button>
+      <button class="btn" onclick="showC('NPH')">NP-Hard</button>
+      ${stepperControls('<button class="btn pri" onclick="runVer()">Step O(V) Verifier</button>')}
+    </div>
+    <div class="viz-box" id="cViz"></div>
+    <div class="msg" id="cMsg"></div>
+  </div>`;
+  const code = `# Proving Hamiltonian Cycle is in NP: O(V) Verifier
+def verify_hc(V, adj, tour):
+    if tour[0] != tour[V]:
+        return False
+    seen = [False] * V
+    for i in range(V):
+        if seen[tour[i]]:
+            return False              # Visited twice!
+        seen[tour[i]] = True
+        if not adj[tour[i]][tour[i + 1]]:
+            return False              # Missing edge!
+    return True`;
+  const notes = `<li><b>Decision vs Optimization:</b> Decision = YES/NO; Optimization = Min/Max value.</li><li><b>NPC = NP &cap; NP-Hard.</b></li>`;
+  layout(left, 'Complexity Classes', 'U5 — Python', [], code, notes);
+
+  window.showC = (k)=>{ const o=info[k]; const m=document.getElementById('cMsg'); m.className='msg ok'; m.innerHTML=`<b>${o.t}:</b> ${o.d} (Examples: ${o.ex})`; };
+  window.runVer = ()=>{
+    const tour=[0,1,2,3,4,0];
+    setPseudo(['check tour[0] == tour[V]','for i = 0 to V - 1:','    check tour[i] not seen yet -> mark seen','    check edge (tour[i], tour[i+1]) exists','return VALID  // Total time: O(V) => HC is in NP!']);
+    const steps=[{ln:0, hi:-1, seen:[], stmt:'0 == 0 (closes cycle)', msg:'Start & end vertex match (0 == 0).'}];
+    let seen=[];
+    for(let i=0;i<5;i++){
+      seen.push(tour[i]);
+      steps.push({ln:3, hi:i, seen:[...seen], stmt:`i=${i}: seen[${tour[i]}]=True, edge (${tour[i]},${tour[i+1]}) OK`, msg:`Verified vertex ${tour[i]} is unique and edge (${tour[i]} -> ${tour[i+1]}) exists.`});
+    }
+    steps.push({ln:4, hi:-1, seen:[...seen], ok:true, stmt:'Verifier: VALID in O(V) time!', msg:'All 5 vertices verified in O(V) polynomial time => Hamiltonian Cycle is in NP!'});
+    makeStepper(steps, st=>{
+      document.getElementById('cViz').innerHTML = `<svg viewBox="0 0 420 155" style="max-height:155px">
+        <ellipse cx="150" cy="82" rx="125" ry="68" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/><text x="45" y="45" font-size="13" font-weight="bold" fill="#5b21b6">NP</text>
+        <ellipse cx="105" cy="95" rx="60" ry="36" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="105" y="99" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">P</text>
+        <ellipse cx="265" cy="82" rx="108" ry="62" fill="#fee2e2" fill-opacity="0.5" stroke="#dc2626" stroke-width="2"/><text x="315" y="45" font-size="12" font-weight="bold" fill="#991b1b">NP-Hard</text>
+        <text x="215" y="80" text-anchor="middle" font-size="12" font-weight="bold" fill="#7c2d12">NPC</text>
+      </svg><div class="row-flex" style="margin-top:6px"><b>Tour:</b> ${tour.map((v,i)=>`<div class="cell ${i===st.hi?'cur':st.ok?'ok':''}">${v}</div>`).join(' &rarr; ')}</div>`;
+      const m=document.getElementById('cMsg'); m.className='msg '+(st.ok?'ok':''); m.textContent=st.msg;
+    });
+  };
+  window.runVer();
+}
+
+/* ---------- UNIT 5.2 HC <=p TSP REDUCTION ---------- */
+function u5_red(){
+  const V=5, pos=[[140,25],[240,85],[200,175],[80,175],[40,85]];
+  let edges=new Set(['0-1','1-2','2-3','3-4','0-4','0-2']);
+  const ek=(u,v)=>u<v?`${u}-${v}`:`${v}-${u}`;
+  const left = `<div class="card">
+    <h2>Reduction Lab: HC &le;<sub>P</sub> TSP (Step-by-Step Tour Check) <span class="tag">UNIT 5 THEORY</span></h2>
+    <div class="ctrl">
+      <button class="btn" onclick="toggleE(1,3)">Toggle (1,3)</button>
+      <button class="btn" onclick="toggleE(0,4)">Toggle (0,4)</button>
+      ${stepperControls('<button class="btn pri" onclick="runRed()">Trace Tour 0-1-2-3-4-0</button>')}
+    </div>
+    <div class="viz-box" id="redViz"></div>
+    <div class="msg" id="redMsg"></div>
+  </div>`;
+  const code = `# O(V^2) Polynomial Reduction: HC -> TSP-Decision
+cost = [[0]*V for _ in range(V)]
+for u in range(V):
+    for v in range(V):
+        if u != v:
+            cost[u][v] = 1 if adj[u][v] else 2
+k = V  # Tour cost <= V  <==>  Hamiltonian Cycle exists!`;
+  const notes = `<li><b>Weight 1</b> = edge in G; <b>Weight 2</b> = non-edge penalty; <b>k = V</b>.</li><li>Because tour uses V edges of min weight 1, cost &le; V forces ALL edges to have weight 1!</li>`;
+  layout(left, 'HC <=p TSP Reduction', 'U5 — Python', [], code, notes);
+
+  window.toggleE = (u,v)=>{ const k=ek(u,v); edges.has(k)?edges.delete(k):edges.add(k); window.runRed(); };
+  window.runRed = ()=>{
+    const mat=Array.from({length:V},(_,u)=>Array.from({length:V},(_,v)=>u===v?0:(edges.has(ek(u,v))?1:2)));
+    const tour=[0,1,2,3,4,0];
+    setPseudo(['build V x V cost matrix: edge=1, non-edge=2','set TSP threshold k = V (= 5)','walk candidate tour & sum weights','if total_cost <= V: YES (HC exists!) else NO']);
+    const steps=[{ln:0, hlE:null, total:0, stmt:`Built ${V}x${V} matrix, k = ${V}`, msg:`Matrix built in O(V²): green=1 (edge in G), red=2 (non-edge).`}];
+    let tot=0;
+    for(let i=0;i<V;i++){
+      const u=tour[i], v=tour[i+1], w=mat[u][v]; tot+=w;
+      steps.push({ln:2, hlE:[u,v], total:tot, bad:w===2, stmt:`Edge (${u}->${v}) cost=${w} -> running total=${tot}`, msg:`Step ${i+1}: edge (${u} -> ${v}) costs ${w}${w===2?' (NON-EDGE PENALTY!)':''}. Total = ${tot}.`});
+    }
+    const ok=tot<=V;
+    steps.push({ln:3, hlE:null, total:tot, ok, bad:!ok, stmt:`Final cost = ${tot} vs k = ${V}`, msg:ok?`Total = ${tot} <= ${V}: VALID Hamiltonian Cycle!`:`Total = ${tot} > ${V}: Used a non-edge -> NOT a Hamiltonian Cycle!`});
+    makeStepper(steps, st=>{
+      const allE=[]; for(let u=0;u<V;u++) for(let v=u+1;v<V;v++) allE.push([u,v,edges.has(ek(u,v))]);
+      document.getElementById('redViz').innerHTML = `<div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+        <svg viewBox="0 0 280 200">${allE.map(([u,v,has])=>{
+          const cur=st.hlE&&((st.hlE[0]===u&&st.hlE[1]===v)||(st.hlE[0]===v&&st.hlE[1]===u));
+          return `<line x1="${pos[u][0]}" y1="${pos[u][1]}" x2="${pos[v][0]}" y2="${pos[v][1]}" stroke="${cur?'#fbbf24':has?'#16a34a':'#64748b'}" stroke-dasharray="${has?'':'4 3'}" stroke-width="${cur?4:has?3:1.2}"/>`;
+        }).join('')}${pos.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="14" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-weight="bold" fill="#0f172a">${i}</text>`).join('')}</svg>
+        <div><b>Cost Matrix (k=${V}, Total=${st.total}):</b><table><tr><th></th>${[0,1,2,3,4].map(i=>`<th>${i}</th>`).join('')}</tr>
+          ${mat.map((r,i)=>`<tr><th>${i}</th>${r.map((w,j)=>`<td class="${st.hlE&&st.hlE[0]===i&&st.hlE[1]===j?'hl':w===1?'ok':w===2?'bad':''}">${w}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+      const m=document.getElementById('redMsg'); m.className='msg '+(st.ok?'ok':st.bad?'bad':''); m.textContent=st.msg;
+    });
+  };
+  window.runRed();
+}
+
+renderNav(); renderTopic();
+</script>
+</body>
+</html>
